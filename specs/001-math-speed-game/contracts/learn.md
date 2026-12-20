@@ -44,7 +44,7 @@ O último passo DEVE conter o resultado final.
 | multiplication.js | `mul-distributive` | Decomposição/distributiva (23 × 7 = 20×7 + 3×7) | mul, a ∈ [13, 99], b ∈ [3, 9] | kind mul (sempre — fallback de multiplicação) |
 | division.js | `div-5` | ÷5 = ×2 ÷ 10 | div, b = 5, a múltiplo de 5 ∈ [15, 995] | kind div e b === 5 |
 | division.js | `div-divisibility` | Critérios de divisibilidade (2, 3, 4, 5, 6, 9, 10) | eq: null; texto `'738 é divisível por 9?'`, choices Sim(1)/Não(0), número ∈ [100, 9999], ~50% divisível | false |
-| powers.js | `pow-perfect-squares` | Raiz quadrada exata pela terminação e dezena (√2116: termina em 6 → 4 ou 6; 40²=1600 < 2116 < 2500 → 46) | sqrt, a = n², n ∈ [11, 99] | kind sqrt e √a inteiro |
+| powers.js | `pow-perfect-squares` | Raiz quadrada exata pela terminação e dezena (√2116: termina em 6 → raiz termina em 4 ou 6 [1→1/9, 4→2/8, 5→5, 6→4/6, 9→3/7, 0→0]; 40²=1600 < 2116 < 2500 → 46) | sqrt, a = n², n ∈ [11, 99] | kind sqrt e √a inteiro |
 | powers.js | `pow-sqrt-estimate` | Estimativa de raiz não exata (√50 ≈ 7 + (50−49)/(2·7) ≈ 7,1) | sqrt de não-quadrado ∈ [10, 400]; answer = round(√a, 1 casa), tolerance 0.1; eq: {kind:'sqrt', a, result: answer} | false |
 | powers.js | `pow-cube-root` | Raiz cúbica de cubo perfeito (último dígito + milhar) | cbrt, a = n³, n ∈ [2, 99] | kind cbrt |
 | logarithms.js | `log-as-exponent` | Log é expoente: log_b a = x ⇔ bˣ = a | log, base ∈ {2,3,5,10}, k ∈ [1, 8], arg ≤ 100 000 | kind log |
