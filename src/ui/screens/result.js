@@ -1,9 +1,177 @@
-// Stub temporário: a tela real será implementada por outro agente.
-import { h, header } from '../dom.js';
+// Tela de resultado: números da partida, registro no ranking, revisão de erros e ações.
+import { h, header, formatMs, formatSeconds } from '../dom.js';
+import { getMode } from '../../core/modes.js';
+import { leaderboardKey } from '../../core/leaderboard.js';
+import { formatNumber } from '../../core/format.js';
+
+const MAX_NAME = 16;
+
+function givenLabel(result, given) {
+  if (given === '') return 'pulou';
+  if (given === '⏱') return 'tempo esgotado';
+  if (result.modeId === 'truefalse') {
+    if (given === '1') return 'Verdadeiro';
+    if (given === '0') return 'Falso';
+  }
+  return given;
+}
+
+function correctLabel(result, answer) {
+  if (result.modeId === 'truefalse') return answer === 1 ? 'Verdadeiro' : 'Falso';
+  return formatNumber(answer);
+}
+
+function stat(value, label) {
+  return h('div', { class: 'stat' },
+    h('span', { class: 'value', text: value }),
+    h('span', { class: 'label', text: label }),
+  );
+}
+
+function rankingHash(result) {
+  if (result.modeId === 'daily') return '#/ranking?mode=daily';
+  return `#/ranking?mode=${result.modeId}&op=${result.operation}&diff=${result.difficulty}`;
+}
+
+function replayHash(result) {
+  if (result.modeId === 'daily') return '#/game?mode=daily';
+  return `#/game?mode=${result.modeId}&op=${result.operation}&diff=${result.difficulty}`;
+}
 
 export function render(container, params, ctx) {
+  const last = ctx.lastResult;
+  if (!last || !last.result) {
+    ctx.navigate('#/');
+    return;
+  }
+  const { result } = last;
+  const mode = getMode(result.modeId) ?? last.mode;
+  const byTime = result.rankBy === 'time';
+  const key = leaderboardKey(result.modeId, result.operation, result.difficulty, result.dateKey);
+
+  // Recorde calculado uma única vez por partida (voltar a esta tela não muda o resultado).
+  if (last.isNew === undefined) {
+    last.isNew = result.qualifiesForRanking
+      ? ctx.leaderboard.updatePersonalBest(key, result.rankValue, result.rankBy).isNew
+      : false;
+  }
+
+  const penaltyMs = result.totalTimeMs - result.elapsedMs;
+  const stats = [
+    stat(String(result.correct), 'Acertos'),
+    stat(String(result.wrong), 'Erros'),
+    stat(formatSeconds(result.avgMs), 'Tempo médio por acerto'),
+    stat(String(result.bestStreak), 'Melhor sequência'),
+  ];
+  if (!byTime) stats.push(stat(formatMs(result.elapsedMs), 'Tempo'));
+  if (penaltyMs > 0) stats.push(stat(formatSeconds(penaltyMs), 'Penalidade'));
+
+  const bigValue = byTime ? formatSeconds(result.totalTimeMs) : formatNumber(result.score);
+  const bigLabel = byTime ? `tempo total · ${mode.name}` : `pontos · ${mode.name}`;
+
   container.append(
-    header('Fim de jogo', { back: '#/' }),
-    h('p', { class: 'empty', text: 'Em construção' }),
+    header('Resultado', { back: '#/' }),
+    h('h2', {
+      class: `result-title${last.isNew ? ' record' : ''}`,
+      text: last.isNew ? 'Novo recorde! 🏆' : 'Fim de jogo!',
+    }),
+    h('section', { class: 'panel summary-main' },
+      h('div', { class: 'big', text: bigValue }),
+      h('div', { class: 'big-label', text: bigLabel }),
+    ),
+    h('div', { class: 'stats-grid' }, stats),
   );
+
+  const pb = ctx.leaderboard.personalBest(key);
+  if (pb !== null) {
+    container.append(h('p', {
+      class: 'muted center small',
+      text: `Recorde pessoal nesta combinação: ${byTime ? formatSeconds(pb) : `${formatNumber(pb)} pontos`}`,
+    }));
+  }
+
+  // Registro no ranking (só se a partida entra no top 10).
+  if (result.qualifiesForRanking && ctx.leaderboard.qualifies(key, result.rankValue, result.rankBy)) {
+    if (last.savedPosition !== undefined) {
+      container.append(savedBanner(last.savedPosition));
+    } else {
+      container.append(recordForm(ctx, last, key, result));
+    }
+  }
+
+  if (result.mistakes.length) {
+    container.append(
+      h('section', { class: 'stack' },
+        h('p', { class: 'group-title', text: 'Para revisar' }),
+        h('ul', { class: 'mistakes' }, result.mistakes.map((m) =>
+          h('li', {},
+            h('span', { class: 'm-question', text: m.text }),
+            h('span', { class: 'm-detail' },
+              'Sua resposta: ',
+              h('span', { class: 'm-given', text: givenLabel(result, m.given) }),
+              ' · Correta: ',
+              h('span', { class: 'm-correct', text: correctLabel(result, m.answer) }),
+            ),
+          ),
+        )),
+      ),
+    );
+  } else {
+    container.append(h('div', { class: 'banner ok', text: 'Nenhum erro. Ótimo trabalho!' }));
+  }
+
+  container.append(
+    h('div', { class: 'actions' },
+      h('a', { class: 'btn primary', href: replayHash(result), text: 'Jogar de novo' }),
+      h('a', { class: 'btn', href: rankingHash(result), text: 'Ranking' }),
+      h('a', { class: 'btn', href: '#/', text: 'Início' }),
+    ),
+  );
+}
+
+function savedBanner(position) {
+  return h('div', { class: 'banner ok', role: 'status' },
+    position > 0
+      ? `Salvo! Você está em #${position} no ranking.`
+      : 'Não entrou no top 10 desta vez.',
+  );
+}
+
+function recordForm(ctx, last, key, result) {
+  const input = h('input', {
+    class: 'input',
+    id: 'player-name',
+    type: 'text',
+    maxlength: String(MAX_NAME),
+    placeholder: 'Seu nome',
+    autocomplete: 'nickname',
+  });
+  input.value = ctx.progress.getPlayerName();
+
+  const form = h('form', { class: 'record-form panel' },
+    h('div', { class: 'field' },
+      h('label', { for: 'player-name', text: 'Seu nome no ranking' }),
+      h('div', { class: 'row' },
+        input,
+        h('button', { type: 'submit', class: 'btn primary' }, 'Salvar no ranking'),
+      ),
+    ),
+  );
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (last.savedPosition !== undefined) return;
+    const name = input.value.trim().slice(0, MAX_NAME);
+    ctx.progress.setPlayerName(name);
+    const position = ctx.leaderboard.add(key, {
+      name,
+      value: result.rankValue,
+      correct: result.correct,
+      date: new Date().toISOString(),
+    }, result.rankBy);
+    last.savedPosition = position;
+    form.replaceWith(savedBanner(position));
+  });
+
+  return form;
 }

@@ -1485,3 +1485,13 @@ select option {
     font-size: 0.9rem;
   }
 }
+
+/* === A8 === */
+.question.flash-ok {
+  animation: flash-ok 150ms ease-out;
+  border-radius: var(--radius);
+}
+
+.question.shake {
+  animation: shake 300ms ease-in-out;
+}
