@@ -1852,3 +1852,9 @@ body::after { content: none; }
 }
 .cover[data-hero="banner"] .fib-num { text-shadow: none; }
 .daily { box-shadow: none; }
+
+/* Ranking global: nota de origem dos dados e destaque da própria linha. */
+.ranking-note { margin: 0 0 12px; font-size: 13px; text-align: center; color: var(--ink-3); }
+.is-mine { color: var(--brand); }
+.rank-row.is-mine .cell-title,
+.podium-name.is-mine { color: var(--brand); }

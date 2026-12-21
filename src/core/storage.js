@@ -10,6 +10,8 @@ export function createMemoryBackend() {
     setItem: (key, value) => { map.set(key, String(value)); },
     removeItem: (key) => { map.delete(key); },
     clear: () => { map.clear(); },
+    get length() { return map.size; },
+    key: (i) => [...map.keys()][i] ?? null,
   };
 }
 
@@ -69,7 +71,21 @@ export function createStorage(backend = readGlobalLocalStorage()) {
     }
   }
 
-  return { available, get, set, remove };
+  // Chaves do app (sem o prefixo), para quem precisa varrer tudo (sincronização).
+  function keys() {
+    const out = [];
+    try {
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (key && key.startsWith(PREFIX)) out.push(key.slice(PREFIX.length));
+      }
+    } catch {
+      // sem varredura: lista vazia
+    }
+    return out;
+  }
+
+  return { available, get, set, remove, keys };
 }
 
 export const storage = createStorage();

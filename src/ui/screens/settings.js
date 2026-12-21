@@ -118,6 +118,15 @@ export function render(container, params, ctx) {
           text: 'Automático mostra o teclado só em telas de toque. O teclado físico funciona sempre.',
         }),
       ),
+      ...(ctx.cloud?.enabled ? [h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Nuvem' }),
+        h('p', {
+          class: 'group-footer',
+          text: ctx.sync.state() === 'offline'
+            ? 'Sem conexão agora. Seu progresso e recordes ficam neste aparelho e sobem quando voltar a internet.'
+            : 'Seu progresso, recordes e configurações são salvos na nuvem e entram no ranking global. A conta é anônima, ligada a este aparelho.',
+        }),
+      )] : []),
       h('section', { class: 'group' },
         h('h2', { class: 'group-header', text: 'Dados' }),
         h('div', { class: 'list' },
@@ -126,10 +135,13 @@ export function render(container, params, ctx) {
             class: 'cell p2-danger',
             onclick: async () => {
               const ok = await confirmDialog(
-                'Apagar todos os dados? Recordes, progresso, estatísticas e configurações serão removidos.',
+                ctx.cloud?.enabled
+                  ? 'Apagar todos os dados? Recordes, progresso, estatísticas e configurações serão removidos daqui e da nuvem, inclusive do ranking global.'
+                  : 'Apagar todos os dados? Recordes, progresso, estatísticas e configurações serão removidos.',
                 { okLabel: 'Apagar tudo', cancelLabel: 'Cancelar', danger: true },
               );
               if (!ok) return;
+              if (ctx.cloud?.enabled) await ctx.cloud.deleteMine().catch(() => {});
               clearAppData();
               location.reload();
             },

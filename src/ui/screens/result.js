@@ -168,7 +168,7 @@ export function render(container, params, ctx) {
   // Registro no ranking (só se a partida entra no top 10).
   if (result.qualifiesForRanking && ctx.leaderboard.qualifies(key, result.rankValue, result.rankBy)) {
     if (last.savedPosition !== undefined) {
-      container.append(savedBanner(last.savedPosition));
+      container.append(savedBanner(last.savedPosition, ctx.leaderboard.cloud, last.globalPosition));
     } else {
       container.append(recordForm(ctx, last, key, result));
     }
@@ -214,12 +214,14 @@ export function render(container, params, ctx) {
   container.append(actions);
 }
 
-function savedBanner(position) {
-  return h('div', { class: 'banner ok', role: 'status' },
-    position > 0
-      ? `Salvo! Você está em #${position} no ranking.`
-      : 'Não entrou no top 10 desta vez.',
-  );
+// Com nuvem: mostra a posição global quando chega (undefined = enviando, null = sem conexão).
+function savedBanner(position, cloud = false, global) {
+  let text;
+  if (cloud && global !== undefined && global !== null) text = `Salvo! Você está em #${global} no ranking global.`;
+  else if (cloud && global === null) text = position > 0 ? `Salvo! Você está em #${position} no seu ranking. O global será atualizado quando voltar a conexão.` : 'Salvo! O ranking global será atualizado quando voltar a conexão.';
+  else if (cloud) text = 'Salvo! Enviando ao ranking global…';
+  else text = position > 0 ? `Salvo! Você está em #${position} no ranking.` : 'Não entrou no top 10 desta vez.';
+  return h('div', { class: 'banner ok', role: 'status' }, text);
 }
 
 function recordForm(ctx, last, key, result) {
@@ -255,7 +257,14 @@ function recordForm(ctx, last, key, result) {
       date: new Date().toISOString(),
     }, result.rankBy);
     last.savedPosition = position;
-    form.replaceWith(savedBanner(position));
+    const banner = savedBanner(position, ctx.leaderboard.cloud);
+    form.replaceWith(banner);
+    if (ctx.leaderboard.cloud) {
+      ctx.leaderboard.submit(key, { name, value: result.rankValue, correct: result.correct }, result.rankBy).then((global) => {
+        last.globalPosition = global;
+        banner.replaceWith(savedBanner(position, true, global));
+      });
+    }
   });
 
   return form;

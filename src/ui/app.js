@@ -3,6 +3,10 @@ import { storage } from '../core/storage.js';
 import { createLeaderboard } from '../core/leaderboard.js';
 import { createProgress } from '../core/progress.js';
 import { createSettings } from '../core/settings.js';
+import { CLOUD } from '../core/cloud-config.js';
+import { createCloud } from '../core/cloud.js';
+import { createSync } from '../core/sync.js';
+import { createCloudLeaderboard } from '../core/cloud-leaderboard.js';
 import { createFeedback } from './feedback.js';
 import { h, clear } from './dom.js';
 import { reveal } from './motion.js';
@@ -34,17 +38,26 @@ const SCREENS = {
 
 const app = document.getElementById('app');
 
-const settings = createSettings(storage);
+// Nuvem (Supabase): progresso e ranking global. O armazenamento local segue como cache rápido e offline;
+// `synced` avisa a sincronização quando algo que vale a pena guardar muda.
+const cloud = createCloud({ config: CLOUD, storage });
+const sync = createSync({ storage, cloud });
+const synced = sync.storage;
+
+const settings = createSettings(synced);
+const leaderboard = createCloudLeaderboard(createLeaderboard(synced), cloud, storage);
 
 const ctx = {
   navigate,
   replaceRoute,
   setLeaveGuard,
-  storage,
+  storage: synced,
   settings,
+  cloud,
+  sync,
   feedback: createFeedback(settings),
-  leaderboard: createLeaderboard(storage),
-  progress: createProgress(storage),
+  leaderboard,
+  progress: createProgress(synced),
   lastResult: null,
   applyTheme,
 };
@@ -293,3 +306,22 @@ function paint() {
 
 renderStorageBanner();
 route();
+
+// Nuvem: ao abrir, traz/mescla o progresso e reenvia o que ficou pendente. Se algo mudou, redesenha as telas
+// que só leem dados (nunca no meio de uma partida, lição ou treino).
+const REDRAW_SAFE = new Set(['', 'play', 'ranking', 'learn', 'stats', 'settings']);
+if (cloud.enabled) {
+  sync.start().then(({ changed }) => {
+    leaderboard.flushOutbox();
+    if (!changed) return;
+    applyTheme();
+    if (REDRAW_SAFE.has(parseHash(current).segments[0] ?? '')) route();
+  });
+  window.addEventListener('online', () => {
+    sync.flush();
+    leaderboard.flushOutbox();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') sync.flush({ keepalive: true });
+  });
+}

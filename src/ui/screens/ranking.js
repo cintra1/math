@@ -1,4 +1,4 @@
-// Ranking local: filtros por modo, operação e dificuldade; pódio para o top 3 e lista para o resto (top 10).
+// Ranking: global (nuvem) quando configurado, senão local. Filtros por modo, operação e dificuldade; pódio para o top 3 e lista para o resto (top 10).
 import { h, header, formatSeconds, clear } from '../dom.js';
 import { icon } from '../icons.js';
 import { MODES, getMode } from '../../core/modes.js';
@@ -61,7 +61,7 @@ function podium(top, byTime) {
       const entry = top[idx];
       if (!entry) return h('span', { class: 'podium-empty', 'aria-hidden': 'true' });
       return h('div', { class: 'podium-place', dataset: { rank: String(idx + 1) } },
-        h('span', { class: 'podium-name', text: entry.name || 'Anônimo' }),
+        h('span', { class: entry.mine ? 'podium-name is-mine' : 'podium-name', text: entry.name || 'Anônimo' }),
         h('span', { class: 'podium-value', text: valueOf(entry) }),
         h('span', { class: 'micro podium-sub', text: `${formatDate(entry.date)} · ${entry.correct ?? 0} acertos` }),
       );
@@ -137,14 +137,35 @@ export function render(container, params, ctx) {
     return `${mode.name} · ${op.label} · ${diff.label}`;
   }
 
+  let drawSeq = 0;
+
   function draw() {
-    clear(body);
     const mode = getMode(state.mode);
     const key = mode.daily
       ? leaderboardKey('daily', null, null, todayKey())
       : leaderboardKey(state.mode, state.op, state.diff, null);
-    const entries = ctx.leaderboard.list(key);
+    if (!ctx.leaderboard.cloud) {
+      drawEntries(mode, ctx.leaderboard.list(key), 'local');
+      return;
+    }
+    // Global: mostra "carregando" e troca pela lista quando chegar (ignora respostas de filtros antigos).
+    const seq = ++drawSeq;
+    clear(body);
+    body.append(h('p', { class: 'muted ranking-note', text: 'Carregando ranking global…', attrs: { role: 'status' } }));
+    ctx.leaderboard.fetchTop(key, mode.rankBy).then(({ entries, source }) => {
+      if (seq === drawSeq) drawEntries(mode, entries, source);
+    });
+  }
+
+  function drawEntries(mode, entries, source) {
+    clear(body);
     const byTime = mode.rankBy === 'time';
+    if (ctx.leaderboard.cloud) {
+      body.append(h('p', {
+        class: 'muted ranking-note',
+        text: source === 'cloud' ? 'Ranking global · todos os jogadores' : 'Sem conexão: mostrando seus recordes neste aparelho.',
+      }));
+    }
 
     if (entries.length === 0) {
       body.append(h('div', { class: 'empty-state' },
@@ -164,7 +185,7 @@ export function render(container, params, ctx) {
     if (rest.length > 0) {
       body.append(h('section', { class: 'group' },
         h('ol', { class: 'list rank-list', attrs: { 'aria-label': 'Demais colocações' } },
-          rest.map((entry, i) => h('li', { class: 'cell rank-row' },
+          rest.map((entry, i) => h('li', { class: entry.mine ? 'cell rank-row is-mine' : 'cell rank-row' },
             h('span', { class: 'rank-pos', text: String(i + PODIUM_SIZE + 1) }),
             h('span', { class: 'cell-text' },
               h('span', { class: 'cell-title', text: entry.name || 'Anônimo' }),
