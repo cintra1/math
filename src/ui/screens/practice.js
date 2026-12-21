@@ -63,7 +63,7 @@ export function render(container, params, ctx) {
   const dock = h('div', { class: 'p2-dock' });
   const play = h('div', { class: 'p2-play' },
     h('div', { class: 'p2-progress' },
-      h('div', { class: 'meter p2-track', role: 'progressbar', 'aria-label': 'Progresso' }, meterFill),
+      h('div', { class: 'bar p2-track', role: 'progressbar', 'aria-label': 'Progresso' }, meterFill),
       countEl,
     ),
     stage,
@@ -108,7 +108,7 @@ export function render(container, params, ctx) {
     if (question.choices?.length) answerEl.hidden = true;
     const feedbackEl = h('div', { class: 'p2-feedback' });
     const hintSlot = h('div', { class: 'p2-hint-slot' });
-    const hintBtn = h('button', { type: 'button', class: 'btn plain small' },
+    const hintBtn = h('button', { type: 'button', class: 'pill-btn ghost small press' },
       icon('lightbulb', { size: 20 }),
       'Dica',
     );
@@ -186,7 +186,7 @@ export function render(container, params, ctx) {
         h('span', { class: 'p2-solution-value', text: solution }),
       ),
       h('ol', { class: 'steps' }, question.steps.map((s) => h('li', { text: s }))),
-      h('button', { type: 'button', class: 'btn', onclick: advance }, 'Próxima'),
+      h('button', { type: 'button', class: 'btn brand', onclick: advance }, 'Próxima'),
     ));
     updateProgress();
   }

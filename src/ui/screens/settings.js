@@ -54,7 +54,7 @@ function switchCell({ title, tile = null, checked, onChange }) {
 
 export function render(container, params, ctx) {
   const hasVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
-  const area = h('div', { class: 'p2-settings' });
+  const area = h('div', { class: 'settings-page' });
 
   const draw = () => {
     const s = ctx.settings.get();
@@ -62,7 +62,7 @@ export function render(container, params, ctx) {
 
     const testBtn = h('button', {
       type: 'button',
-      class: 'cell btn plain p2-action',
+      class: 'cell p2-action',
       disabled: s.sound ? null : true,
       onclick: () => ctx.feedback.correct(),
     }, 'Testar som');

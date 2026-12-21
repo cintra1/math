@@ -7,6 +7,7 @@ import { formatNumber } from '../../core/format.js';
 import { OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
 import { shareText } from '../../core/share.js';
 import { showToast } from '../toast.js';
+import { odometer, burstDigits } from '../motion.js';
 
 const MAX_NAME = 16;
 const TIMEOUT_MARK = '\u23F1'; // valor de resposta que o motor grava quando o tempo da questão acaba
@@ -108,15 +109,18 @@ export function render(container, params, ctx) {
 
   const penaltyMs = result.totalTimeMs - result.elapsedMs;
   const metrics = [
-    metric(String(result.correct), 'Acertos'),
-    metric(String(result.wrong), 'Erros'),
+    metric(formatNumber(result.correct), 'Acertos'),
+    metric(formatNumber(result.wrong), 'Erros'),
     metric(formatSeconds(result.avgMs), 'Tempo médio por acerto'),
-    metric(String(result.bestStreak), 'Melhor sequência'),
+    metric(formatNumber(result.bestStreak), 'Melhor sequência'),
   ];
   if (!byTime) metrics.push(metric(formatMs(result.elapsedMs), 'Tempo'));
   if (penaltyMs > 0) metrics.push(metric(formatSeconds(penaltyMs), 'Penalidade'));
 
-  const bigValue = byTime ? formatSeconds(result.totalTimeMs) : formatNumber(result.score);
+  // Número principal: odômetro de 0 até o valor final (ms para tempo, pontos para o resto).
+  const finalValue = byTime ? result.totalTimeMs : result.score;
+  const formatBig = byTime ? (n) => formatSeconds(n) : (n) => formatNumber(n);
+  const bigEl = h('span', { class: 'result-value', text: formatBig(0), attrs: { 'aria-live': 'off' } });
   const bigLabel = byTime ? 'Tempo total' : 'Pontos';
 
   const labels = labelsOf(result);
@@ -125,17 +129,31 @@ export function render(container, params, ctx) {
     : `Fim de jogo · ${labels.operation} · ${labels.difficulty}`;
 
   const headline = last.isNew
-    ? h('h2', { class: 'result-title record' }, icon('trophy', { size: 30 }), h('span', { text: 'Novo recorde' }))
+    ? h('h2', { class: 'result-title record' }, icon('trophy', { size: 26 }), h('span', { text: 'Novo recorde' }))
     : h('h2', { class: 'result-title', text: mode.name });
+
+  // Cartão escuro que nasce da Ilha (mesmo nome de transição: morph).
+  const hero = h('section', { class: `result-hero${last.isNew ? ' is-record' : ''}`, 'aria-label': 'Resultado da partida' },
+    h('p', { class: 'micro result-caption', text: caption }),
+    headline,
+    h('div', { class: 'result-big' },
+      bigEl,
+      h('span', { class: 'micro result-big-label', text: bigLabel }),
+    ),
+  );
 
   container.append(
     header('Resultado', { back: '#/', backLabel: 'Início' }),
-    h('div', { class: 'result-head' },
-      headline,
-      h('p', { class: 'result-caption', text: caption }),
-    ),
-    h('div', { class: 'metrics' }, metric(bigValue, bigLabel, true), metrics),
+    hero,
+    h('div', { class: 'metrics' }, metrics),
   );
+
+  odometer(bigEl, 0, finalValue, { duration: 900, format: formatBig });
+  // Recorde: partículas de dígitos a partir do número, depois que o cartão se assentou. Uma vez por partida.
+  if (last.isNew && !last.burst) {
+    last.burst = true;
+    setTimeout(() => burstDigits(bigEl, { count: 30 }), 700);
+  }
 
   const pb = ctx.leaderboard.personalBest(key);
   if (pb !== null) {
@@ -182,14 +200,14 @@ export function render(container, params, ctx) {
   const url = location.origin + location.pathname;
   const shareBtn = h('button', {
     type: 'button',
-    class: 'btn secondary',
+    class: 'pill-btn ghost',
     onclick: () => shareResult(shareText(result, mode, url, labelsOf(result)), actions),
   }, icon('share', { size: 20 }), 'Compartilhar');
   const actions = h('div', { class: 'actions' },
-    h('a', { class: 'btn', href: replayHash(result), text: 'Jogar de novo' }),
+    h('a', { class: 'pill-btn brand', href: replayHash(result), text: 'Jogar de novo' }),
     shareBtn,
-    h('a', { class: 'btn plain', href: rankingHash(result), text: 'Ranking' }),
-    h('a', { class: 'btn plain', href: '#/', text: 'Início' }),
+    h('a', { class: 'pill-btn ghost', href: rankingHash(result), text: 'Ranking' }),
+    h('a', { class: 'pill-btn ghost', href: '#/', text: 'Início' }),
   );
   container.append(actions);
 }

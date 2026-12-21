@@ -440,8 +440,8 @@ button, input, textarea, select {
     cursor: pointer;
     backdrop-filter: blur(20px);
   }
-  .carousel-nav.prev { left: -6px; }
-  .carousel-nav.next { right: -6px; }
+  .carousel-nav.prev { left: -22px; }
+  .carousel-nav.next { right: -22px; }
 }
 
 /* ---------- Cartões ---------------------------------------------------------------------------- */
@@ -1319,3 +1319,343 @@ button.cell:active { background: var(--surface-strong); }
   ::view-transition-group(island),
   ::view-transition-group(screen-title) { animation: none; }
 }
+
+/* === E2b === */
+/* Telas Aprender, lição, prática, treino, estatísticas e configurações (feature 004, T014–T016). */
+
+/* Cores de apoio: tile de Configurações (rosa) e barras de precisão por faixa. */
+:root { --pink: #e8649a; }
+.bar.good > span { background: var(--good); }
+.bar.mid > span { background: var(--gold); }
+.bar.low > span { background: var(--bad); }
+
+.section-title {
+  display: block;
+  margin: 0 0 12px;
+  font: 500 13px / 1.3 var(--font);
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+}
+
+.eyebrow {
+  display: block;
+  font: 500 12px / 1.2 var(--font);
+  letter-spacing: 0.02em;
+  color: var(--brand);
+}
+
+/* Símbolo grande de operação (glifo em display leve). */
+.op-glyph {
+  display: inline-block;
+  min-width: 1.1em;
+  font: 300 clamp(44px, 7vw, 64px) / 1 var(--font);
+  letter-spacing: -0.05em;
+  color: var(--brand);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.op-glyph.sm { min-width: 0; font-size: 40px; }
+
+/* ---- Aprender: grid de cartões de lição ---- */
+.learn-group { margin-top: 44px; }
+.op-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.op-head .h2 { margin: 0; }
+.lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.lesson-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 176px;
+  padding: 20px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--d-spring) var(--spring-bouncy), background-color var(--d) ease-out;
+}
+.lesson-card:active { transform: scale(0.97); transition: transform 80ms var(--ease-out); }
+@media (hover: hover) {
+  .lesson-card:hover { background: var(--surface-strong); }
+}
+.lesson-glyph {
+  font: 300 44px / 1 var(--font);
+  letter-spacing: -0.05em;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.lesson-card .card-title { display: block; font: 500 18px / 1.25 var(--font); letter-spacing: -0.02em; }
+.lesson-sum { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.lesson-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+.lesson-go { display: inline-flex; color: var(--ink-3); }
+
+/* ---- Lição: layout editorial ---- */
+.lesson-article { display: flex; flex-direction: column; gap: 36px; max-width: 68ch; }
+.lesson-lead {
+  font: 300 clamp(22px, 3vw, 30px) / 1.25 var(--font);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.lesson-section { display: flex; flex-direction: column; gap: 12px; }
+.lesson-text { display: flex; flex-direction: column; gap: 16px; }
+.lesson-text p {
+  font-size: 17px;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.lesson-examples { display: flex; flex-direction: column; gap: 18px; }
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+.example-problem {
+  margin: 0;
+  font: 300 clamp(34px, 6vw, 56px) / 1.05 var(--font);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.example .steps { margin: 0; }
+.example-answer { align-items: center; }
+.example-answer-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.example-answer-value { font: 400 22px / 1.2 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+.lesson-cta { display: flex; }
+.lesson-cta .btn { height: auto; min-height: 56px; padding: 12px 28px; flex-direction: column; gap: 4px; }
+
+/* ---- Prática e treino: cartões de operação, seletor de dificuldade ---- */
+.op-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.op-card {
+  min-height: 164px;
+  padding: 20px;
+  justify-content: space-between;
+  align-items: flex-start;
+  font: inherit;
+  text-align: left;
+}
+.op-card .op-glyph { color: var(--ink); font-size: clamp(48px, 7vw, 64px); }
+.op-card[aria-pressed="true"] .op-glyph { color: var(--brand); }
+.op-card .card-title { font: 500 17px / 1.2 var(--font); letter-spacing: -0.02em; color: var(--ink); }
+.train-start { display: flex; justify-content: flex-start; }
+.train-start .btn { min-width: 180px; }
+.slider3 { max-width: 460px; }
+
+/* ---- Estatísticas: cartões com número grande e barra em pílula ---- */
+.stats-page { display: flex; flex-direction: column; gap: 22px; }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.stat-card { gap: 14px; padding: 20px; }
+.stat-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.stat-head .card-title { font: 500 17px / 1.2 var(--font); letter-spacing: -0.02em; }
+.stat-figure { display: flex; align-items: baseline; gap: 10px; }
+.stat-figure .metric-value { font-size: clamp(40px, 6vw, 56px); }
+.stat-card .bar { height: 10px; }
+.stat-card .cell-subtitle { font-size: 13px; line-height: 1.35; color: var(--ink-3); }
+.stats-reset { justify-content: center; }
+
+/* ---- Configurações: a única tela com listas agrupadas ---- */
+.settings-page { display: flex; flex-direction: column; gap: 8px; }
+.settings-page > .group:first-child { margin-top: 8px; }
+.list > .p2-row { padding: 14px 18px; }
+.list > .p2-row > .segmented { display: flex; width: 100%; }
+.list > .p2-row > .segmented > button { flex: 1; }
+.cell:disabled { opacity: 0.4; cursor: default; }
+.p2-action { color: var(--brand); font: 500 16px / 1.3 var(--font); cursor: pointer; }
+.p2-danger { color: var(--bad); cursor: pointer; }
+.p2-danger .cell-title { color: var(--bad); }
+.settings-page .p2-footer { margin-top: 36px; padding: 0 18px; }
+/* Doca vazia (feedback de erro, sem teclado) não sobrepõe o botão "Próxima". */
+.p2-dock:empty { display: none; }
+
+/* === E2a === */
+/* Telas da 004: capa (home), configuração, partida (Ilha no topo), resultado e pódio. Só as classes destas telas. */
+
+/* Home: capa */
+.cover-title { font-size: clamp(56px, 11vw, 112px); }
+.cover-actions .pill-btn { min-width: 132px; }
+
+/* Ilha do Desafio Diário: pílula preta que morfa para a Ilha da partida. */
+.daily {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: var(--r-xl);
+  background: var(--island);
+  color: var(--island-ink);
+  box-shadow: var(--shadow-float);
+  view-transition-name: island;
+}
+.daily-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.daily .micro { color: rgba(255, 255, 255, 0.6); }
+.daily .daily-kicker { color: var(--brand); }
+.daily-title {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(22px, 3vw, 28px);
+}
+.daily-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.daily-best { margin: 0; font-size: 15px; color: rgba(255, 255, 255, 0.72); }
+.daily .pill-btn { height: 44px; background: #ffffff; color: #17110c; }
+
+/* Carrossel de modos na home. */
+.modes-block { display: flex; flex-direction: column; gap: 12px; }
+.modes-block .carousel { margin: 0; padding: 6px 0 22px; scroll-padding: 0; }
+.modes-title { margin: 0; color: var(--ink-3); }
+.mode-card { text-decoration: none; color: var(--ink); }
+.mode-card:hover { color: var(--ink); }
+.mode-text { display: flex; flex-direction: column; gap: 6px; }
+
+/* Links de entrada (pílulas). */
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.home-links .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.home-footnote { margin: 8px 0 0; color: var(--ink-3); }
+.play.is-countdown .answer { visibility: hidden; }
+
+/* Configuração: cartões de modo, pílulas de operação, slider3 de dificuldade. */
+.setup-section { margin-top: 32px; }
+.setup-label { margin: 0 0 12px; color: var(--ink-3); }
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.mode-choice {
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px 16px;
+  color: var(--ink);
+}
+.mode-choice-art { display: block; width: 84px; height: 102px; margin: -6px 0 0 -6px; }
+.mode-choice-art svg { display: block; }
+.mode-choice .card-title { font-size: 17px; }
+.mode-choice .card-desc { font-size: 13px; }
+.setup-section .slider3 { width: 100%; max-width: 440px; }
+.setup-best { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); }
+.setup-foot { margin-top: 36px; }
+.start-btn { width: 100%; height: 56px; font-size: 17px; }
+
+/* Partida: topo com botão sair, Ilha (centro) e pular. */
+.game-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.game-top > .back-btn { justify-self: start; }
+.game-top > .skip-btn,
+.game-top > .top-spacer { justify-self: end; }
+.game-top .island:not(.island--hero) {
+  position: relative;
+  top: auto;
+  margin: 0;
+}
+.island.is-danger .island-left { color: #ff7a70; }
+.game-mode { margin: 0; color: var(--ink-3); text-align: center; }
+
+/* Erro: a questão/resposta treme; acerto: pulso curto de cor. */
+@keyframes e2a-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  45% { transform: translateX(8px); }
+  70% { transform: translateX(-4px); }
+}
+@keyframes e2a-ok {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+.question.shake,
+.answer.shake { animation: e2a-shake 320ms var(--ease-out) both; }
+.question.flash-ok,
+.answer.flash-ok { animation: e2a-ok 320ms var(--ease-out) both; }
+
+/* Resultado: cartão escuro (mesmo nome de transição da Ilha) com número em odômetro. */
+.result-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: clamp(24px, 4vw, 36px);
+  border-radius: var(--r-xl);
+  background: var(--island);
+  color: var(--island-ink);
+  box-shadow: var(--shadow-float);
+  view-transition-name: island;
+}
+.result-hero .result-caption { margin: 0; color: rgba(255, 255, 255, 0.6); }
+.result-hero .result-title {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(30px, 5vw, 44px);
+}
+.result-hero .result-title.record { color: var(--gold); }
+.result-big { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.result-value {
+  font: 300 clamp(72px, 16vw, 136px) / 0.95 var(--font);
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+.result-big-label { color: rgba(255, 255, 255, 0.6); }
+
+/* Ranking: filtros, pódio e lista. */
+.filters { display: flex; flex-direction: column; gap: 20px; }
+.ranking-block { display: flex; flex-direction: column; gap: 16px; }
+.ranking-title { margin: 0; color: var(--ink-3); }
+.podium-place { min-width: 0; overflow: hidden; padding: 52px 12px 16px; }
+.podium-empty { display: block; }
+.podium-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 500 15px / 1.2 var(--font);
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.podium-value {
+  font: 300 clamp(22px, 4vw, 30px) / 1 var(--font);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.podium-sub { color: var(--ink-3); }
+.podium-place[data-rank="1"] { background: var(--surface-strong); }

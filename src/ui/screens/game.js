@@ -1,7 +1,9 @@
-// Tela de partida: contagem regressiva, HUD, entrada pelo teclado físico ou na tela, loop de tempo.
-import { h, header, formatMs, formatSeconds, clear, confirmDialog, isTouchDevice } from '../dom.js';
+// Tela de partida: contagem regressiva na Ilha, Ilha como HUD (tempo, pontos, combo, vidas), entrada pelo
+// teclado físico ou na tela, loop de tempo. A lógica de jogo é a mesma de antes (motor em core/modes.js).
+import { h, formatMs, formatSeconds, clear, confirmDialog, isTouchDevice } from '../dom.js';
 import { icon } from '../icons.js';
 import { createKeypad } from '../keypad.js';
+import { createIsland } from '../island.js';
 import { shouldShowKeypad } from '../../core/settings.js';
 import { createGame, getMode } from '../../core/modes.js';
 import { checkAnswer, OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
@@ -28,60 +30,27 @@ function press(el, fn) {
   });
 }
 
-// HUD: cada item tem um valor (span que recebe o texto ou os ícones) e um rótulo em caixa normal.
-function buildHud(mode) {
-  const items = {};
-  const add = (key, label, cls, lead = null) => {
-    const value = h('span', { class: 'hud-value', text: '—' });
-    if (lead) value.prepend(lead);
-    const el = h('div', { class: cls ? `hud-item ${cls}` : 'hud-item' },
-      value,
-      h('span', { class: 'hud-label', text: label }),
-    );
-    items[key] = { el, value };
-    return el;
-  };
+// Conteúdo da Ilha em repouso: à esquerda o progresso (tempo, ou questão e tempo, ou acertos);
+// à direita as vidas (●●○, na sobrevivência) e os pontos.
+function islandSides(mode, s) {
+  let left;
+  if (mode.durationMs != null) left = formatMs(s.timeLeftMs);
+  else if (mode.questionLimit != null) left = `${s.questionIndex}/${s.questionLimit} · ${formatSeconds(s.elapsedMs + s.penaltyMs)}`;
+  else left = `${s.correct} acertos`;
 
-  const cells = [];
-  if (mode.durationMs != null) cells.push(add('primary', 'Tempo'));
-  else if (mode.questionLimit != null) {
-    cells.push(add('primary', 'Questão'));
-    cells.push(add('time', 'Tempo'));
-  } else cells.push(add('primary', 'Acertos'));
-  if (mode.lives != null) cells.push(add('lives', 'Vidas', 'lives'));
-  cells.push(add('score', 'Pontos'));
-  cells.push(add('combo', 'Combo', 'combo', icon('flame', { size: 18 })));
-  items.combo.el.style.display = 'none';
-
-  let livesShown = -1;
-
-  function update(s) {
-    if (mode.durationMs != null) {
-      items.primary.value.textContent = formatMs(s.timeLeftMs);
-      items.primary.el.classList.toggle('danger', s.timeLeftMs <= DANGER_TIME_MS);
-    } else if (mode.questionLimit != null) {
-      items.primary.value.textContent = `${s.questionIndex}/${s.questionLimit}`;
-      items.time.value.textContent = formatSeconds(s.elapsedMs + s.penaltyMs);
-    } else {
-      items.primary.value.textContent = String(s.correct);
-    }
-    if (items.lives && s.lives !== livesShown) {
-      livesShown = s.lives;
-      clear(items.lives.value);
-      for (let i = 0; i < mode.lives; i++) {
-        const heart = icon('heart-fill', { size: 18 });
-        heart.classList.add(i < s.lives ? 'on' : 'off');
-        items.lives.value.append(heart);
-      }
-      items.lives.el.classList.toggle('danger', s.lives === 1);
-    }
-    items.score.value.textContent = formatNumber(s.score);
-    const comboOn = s.streak >= COMBO_MIN_STREAK;
-    items.combo.el.style.display = comboOn ? '' : 'none';
-    if (comboOn) items.combo.value.lastChild.textContent = `×${formatNumber(comboMultiplier(s.streak))}`;
+  let right = formatNumber(s.score);
+  if (mode.lives != null) {
+    const lives = Math.max(0, s.lives ?? 0);
+    right = `${'●'.repeat(lives)}${'○'.repeat(Math.max(0, mode.lives - lives))}  ${right}`;
   }
+  return { left, right };
+}
 
-  return { root: h('div', { class: 'hud' }, cells), update };
+// Alerta visual: pouco tempo (partidas cronometradas) ou última vida (sobrevivência).
+function isDanger(mode, s) {
+  if (mode.durationMs != null) return s.timeLeftMs <= DANGER_TIME_MS;
+  if (mode.lives != null) return s.lives === 1;
+  return false;
 }
 
 function keyToInput(key) {
@@ -121,7 +90,7 @@ export function render(container, params, ctx) {
     cancelLabel: 'Continuar jogando',
   });
 
-  const hud = buildHud(mode);
+  const island = createIsland();
   const fill = h('span');
   const timerBar = mode.perQuestion
     ? h('div', { class: 'timer-bar', attrs: { 'aria-hidden': 'true' } }, fill)
@@ -148,20 +117,24 @@ export function render(container, params, ctx) {
       )
     : null;
 
-  // Pular fica na barra de navegação (não ocupa espaço da grade do teclado).
+  // Pular fica no topo, à direita da Ilha (não ocupa espaço da grade do teclado).
   const skipBtn = mode.canSkip
     ? h('button', { type: 'button', class: 'btn small secondary skip-btn', tabindex: '-1', title: 'Pular (Tab)' }, 'Pular')
     : null;
   if (skipBtn) press(skipBtn, skip);
 
-  const back = header(mode.name, {
-    back: '#/play',
-    backLabel: 'Jogar',
-    large: false,
-    trailing: skipBtn,
-  });
+  // Topo: botão sair circular (à esquerda), Ilha (centro), pular ou espaço (à direita).
+  const exitBtn = h('a', { class: 'back-btn press', href: '#/play', 'aria-label': 'Sair da partida' },
+    icon('chevron-left', { size: 20 }),
+  );
+  const top = h('div', { class: 'game-top' },
+    exitBtn,
+    island.el,
+    skipBtn ?? h('span', { class: 'top-spacer', 'aria-hidden': 'true' }),
+  );
 
   const gameArea = h('div', { class: 'game-area' },
+    h('p', { class: 'game-mode micro', text: mode.name }),
     questionEl,
     answerEl,
     tfButtons,
@@ -169,12 +142,24 @@ export function render(container, params, ctx) {
   );
 
   const play = h('div', { class: 'play is-countdown' },
-    hud.root,
+    top,
     timerBar,
     gameArea,
   );
 
-  container.append(back, play);
+  container.append(play);
+
+  // Estado inicial da Ilha (antes da primeira questão), para não aparecer vazia.
+  island.setIdle(islandSides(mode, {
+    timeLeftMs: mode.durationMs,
+    questionIndex: 1,
+    questionLimit: mode.questionLimit,
+    elapsedMs: 0,
+    penaltyMs: 0,
+    correct: 0,
+    lives: mode.lives,
+    score: 0,
+  }));
 
   function showQuestion(text) {
     clear(questionEl);
@@ -203,6 +188,22 @@ export function render(container, params, ctx) {
     pulseTimer = setTimeout(() => el.classList.remove(cls), PULSE_MS[cls]);
   }
 
+  // Ilha: acerto mostra "+pontos"; erro mostra "−pontos" (ou ✕ sem penalidade); a cada 5 acertos seguidos, combo.
+  function announce(res) {
+    if (res.correct) {
+      const s = game.state(Date.now());
+      if (s.streak >= COMBO_MIN_STREAK && s.streak % COMBO_MIN_STREAK === 0) {
+        island.expand([icon('flame', { size: 18 }), `Combo ×${formatNumber(comboMultiplier(s.streak))}`], { tone: 'brand' });
+      } else {
+        island.flash(`+${formatNumber(res.points)}`, { tone: 'good' });
+      }
+    } else if (res.points < 0) {
+      island.flash(`−${formatNumber(-res.points)}`, { tone: 'bad' });
+    } else {
+      island.flash(icon('xmark', { size: 18 }), { tone: 'bad' });
+    }
+  }
+
   function updateTimer(s) {
     const pq = mode.perQuestion;
     const limit = Math.max(pq.minMs, pq.startMs * pq.factor ** Math.floor(s.correct / pq.every));
@@ -218,12 +219,12 @@ export function render(container, params, ctx) {
     if (q !== shown) {
       shown = q;
       buffer = '';
-      questionEl.classList.remove('countdown', 'count-tick');
       showQuestion(q.text);
     }
     renderAnswer();
     const s = game.state(now);
-    hud.update(s);
+    island.setIdle(islandSides(mode, s));
+    island.el.classList.toggle('is-danger', isDanger(mode, s));
     if (timerBar) updateTimer(s);
   }
 
@@ -234,6 +235,7 @@ export function render(container, params, ctx) {
     document.removeEventListener('keydown', onKeyDown);
   }
 
+  // A Ilha não é removida aqui: ela sai na transição (morph) para o resultado.
   function finish() {
     if (phase === 'done') return;
     phase = 'done';
@@ -258,6 +260,7 @@ export function render(container, params, ctx) {
     if (res.correct) ctx.feedback.correct();
     else ctx.feedback.wrong();
     pulse(res.correct ? 'flash-ok' : 'shake');
+    announce(res);
     refresh();
   }
 
@@ -351,6 +354,7 @@ export function render(container, params, ctx) {
     if (t.questionTimedOut) {
       ctx.feedback.wrong();
       pulse('shake');
+      island.flash(icon('xmark', { size: 18 }), { tone: 'bad' });
     }
     refresh(now);
   }
@@ -366,21 +370,14 @@ export function render(container, params, ctx) {
     raf = requestAnimationFrame(frame);
   }
 
-  function showCountdown(text) {
-    showQuestion(text);
-    questionEl.classList.add('countdown');
-    questionEl.classList.remove('count-tick');
-    void questionEl.offsetWidth; // reinicia a animação de cada número
-    questionEl.classList.add('count-tick');
-  }
-
+  // Contagem 3-2-1-Vai na Ilha (hero no centro). "Vai!" libera a Ilha para o topo.
   function countdownStep() {
     if (phase !== 'countdown') return;
     if (countdownIdx >= COUNTDOWN.length) {
       startGame();
       return;
     }
-    showCountdown(COUNTDOWN[countdownIdx++]);
+    island.countdown(COUNTDOWN[countdownIdx++]);
     timer = setTimeout(countdownStep, COUNTDOWN_STEP_MS);
   }
 

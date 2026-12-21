@@ -1,4 +1,4 @@
-// Ranking local: filtros por modo, operação e dificuldade; top 10 por combinação.
+// Ranking local: filtros por modo, operação e dificuldade; pódio para o top 3 e lista para o resto (top 10).
 import { h, header, formatSeconds, clear } from '../dom.js';
 import { icon } from '../icons.js';
 import { MODES, getMode } from '../../core/modes.js';
@@ -8,7 +8,7 @@ import { todayKey } from '../../core/rng.js';
 import { formatNumber } from '../../core/format.js';
 
 const MODE_OPTIONS = MODES.filter((m) => m.id !== 'practice');
-const TOP_CLASS = ['gold', 'silver', 'bronze'];
+const PODIUM_SIZE = 3;
 
 function resolveState(params, ctx) {
   const saved = ctx.storage.get('lastSetup', null) || {};
@@ -25,9 +25,7 @@ function pillRow(label, options, current, onPick) {
   const buttons = new Map();
   const sync = (value) => {
     for (const [id, btn] of buttons) {
-      const on = id === value();
-      btn.classList.toggle('selected', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', id === value() ? 'true' : 'false');
     }
   };
   const el = h('div', { class: 'filter' },
@@ -36,10 +34,8 @@ function pillRow(label, options, current, onPick) {
       options.map(([id, text]) => {
         const btn = h('button', {
           type: 'button',
-          class: 'chip',
-          onclick: () => {
-            onPick(id);
-          },
+          class: 'pill',
+          onclick: () => onPick(id),
         }, text);
         buttons.set(id, btn);
         return btn;
@@ -56,6 +52,23 @@ function formatDate(iso) {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+// Pódio: 2º à esquerda, 1º no centro (mais alto), 3º à direita. Lugares vazios mantêm a coluna.
+function podium(top, byTime) {
+  const order = [1, 0, 2]; // índices em `top` na ordem visual
+  const valueOf = (entry) => (byTime ? formatSeconds(entry.value) : formatNumber(entry.value));
+  return h('div', { class: 'podium', attrs: { 'aria-label': 'Pódio' } },
+    order.map((idx) => {
+      const entry = top[idx];
+      if (!entry) return h('span', { class: 'podium-empty', 'aria-hidden': 'true' });
+      return h('div', { class: 'podium-place', dataset: { rank: String(idx + 1) } },
+        h('span', { class: 'podium-name', text: entry.name || 'Anônimo' }),
+        h('span', { class: 'podium-value', text: valueOf(entry) }),
+        h('span', { class: 'micro podium-sub', text: `${formatDate(entry.date)} · ${entry.correct ?? 0} acertos` }),
+      );
+    }),
+  );
+}
+
 export function render(container, params, ctx) {
   const state = resolveState(params || {}, ctx);
   const body = h('div', { class: 'stack' });
@@ -69,22 +82,23 @@ export function render(container, params, ctx) {
     changed();
   });
 
-  // Dificuldade: controle segmentado.
+  // Dificuldade: controle de 3 posições (slider3), como na tela de jogar.
+  const diffControl = h('div', { class: 'slider3', role: 'group', 'aria-label': 'Dificuldade' });
   const diffButtons = new Map();
-  const diffControl = h('div', { class: 'segmented', attrs: { role: 'group', 'aria-label': 'Dificuldade' } },
-    DIFFICULTIES.map((d) => {
-      const btn = h('button', {
-        type: 'button',
-        onclick: () => {
-          state.diff = d.id;
-          changed();
-        },
-      }, d.label);
-      diffButtons.set(d.id, btn);
-      return btn;
-    }),
-  );
+  for (const d of DIFFICULTIES) {
+    const btn = h('button', {
+      type: 'button',
+      onclick: () => {
+        state.diff = d.id;
+        changed();
+      },
+    }, d.label);
+    diffButtons.set(d.id, btn);
+    diffControl.append(btn);
+  }
   const syncDiff = () => {
+    const index = Math.max(0, DIFFICULTIES.findIndex((d) => d.id === state.diff));
+    diffControl.style.setProperty('--idx', String(index));
     for (const [id, btn] of diffButtons) btn.setAttribute('aria-pressed', String(id === state.diff));
   };
   syncDiff();
@@ -141,19 +155,26 @@ export function render(container, params, ctx) {
       return;
     }
 
-    body.append(h('section', { class: 'group' },
-      h('h2', { class: 'group-header', text: heading(mode) }),
-      h('ol', { class: 'list rank-list', attrs: { 'aria-label': 'Classificação' } },
-        entries.map((entry, i) => h('li', { class: 'cell rank-row' },
-          h('span', { class: `rank-pos${i < 3 ? ` ${TOP_CLASS[i]}` : ''}`, text: String(i + 1) }),
-          h('span', { class: 'cell-text' },
-            h('span', { class: 'cell-title', text: entry.name || 'Anônimo' }),
-            h('span', { class: 'cell-subtitle', text: `${formatDate(entry.date)} · ${entry.correct ?? 0} acertos` }),
-          ),
-          h('span', { class: 'cell-detail rank-value', text: byTime ? formatSeconds(entry.value) : formatNumber(entry.value) }),
-        )),
-      ),
+    const top = entries.slice(0, PODIUM_SIZE);
+    const rest = entries.slice(PODIUM_SIZE);
+    body.append(h('section', { class: 'ranking-block' },
+      h('h2', { class: 'micro ranking-title', text: heading(mode) }),
+      podium(top, byTime),
     ));
+    if (rest.length > 0) {
+      body.append(h('section', { class: 'group' },
+        h('ol', { class: 'list rank-list', attrs: { 'aria-label': 'Demais colocações' } },
+          rest.map((entry, i) => h('li', { class: 'cell rank-row' },
+            h('span', { class: 'rank-pos', text: String(i + PODIUM_SIZE + 1) }),
+            h('span', { class: 'cell-text' },
+              h('span', { class: 'cell-title', text: entry.name || 'Anônimo' }),
+              h('span', { class: 'cell-subtitle', text: `${formatDate(entry.date)} · ${entry.correct ?? 0} acertos` }),
+            ),
+            h('span', { class: 'cell-detail rank-value', text: byTime ? formatSeconds(entry.value) : formatNumber(entry.value) }),
+          )),
+        ),
+      ));
+    }
   }
 
   container.append(

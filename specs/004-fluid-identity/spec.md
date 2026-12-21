@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Implemented
 
 **Input**: User description: "o design que eu falei era na intenção de ser inspirado, a parte de fluidez e etc, o que temos agora é um clone do design system, veja sistemas como notchnook da empresa lo.cafe que eles usam um design bem fluido e inspirado para plataformas apple"
 

@@ -1,6 +1,7 @@
 // Treino: escolha de operação/dificuldade e prática sem tempo, com explicação após cada resposta.
 import { h, header, clear, isTouchDevice } from '../dom.js';
-import { icon, iconTile, OPERATION_ICON } from '../icons.js';
+import { icon } from '../icons.js';
+import { operationGlyph } from '../art.js';
 import { createKeypad } from '../keypad.js';
 import { shouldShowKeypad } from '../../core/settings.js';
 import { createGame } from '../../core/modes.js';
@@ -13,51 +14,48 @@ const DEFAULT_OP = 'add';
 const DEFAULT_DIFF = 'easy';
 const MAX_CHARS = 12;
 
-function operationCell(op, selected, onPick) {
-  const [name, color] = OPERATION_ICON[op.id];
+// Cartão de operação: símbolo grande em display + nome. Selecionado = borda de marca (.card.selectable).
+function operationCard(op, selected, onPick) {
   return h('button', {
     type: 'button',
-    class: `cell${selected ? ' selected' : ''}`,
+    class: 'card selectable op-card',
+    dataset: { op: op.id },
     'aria-pressed': selected ? 'true' : 'false',
     onclick: () => onPick(op.id),
   },
-    iconTile(name, color),
-    h('span', { class: 'cell-text' }, h('span', { class: 'cell-title', text: op.label })),
-    h('span', { class: 'cell-accessory' }, selected ? icon('check', { size: 18 }) : null),
+    h('span', { class: 'op-glyph', 'aria-hidden': 'true', text: operationGlyph(op.id) }),
+    h('span', { class: 'card-title', text: op.label }),
   );
 }
 
 // Seletor de operação e dificuldade (rota '#/train' sem parâmetros válidos).
+// Os elementos são atualizados no lugar (não redesenhados) para o indicador do slider deslizar com mola.
 function renderSetup(container, ctx) {
   const state = { op: DEFAULT_OP, diff: DEFAULT_DIFF };
-  const area = h('div', { class: 'p2-picker' });
   const start = () => ctx.navigate(`#/train?op=${state.op}&diff=${state.diff}`);
 
-  const draw = () => {
-    clear(area);
-    area.append(
-      h('section', { class: 'group' },
-        h('h2', { class: 'group-header', text: 'Operação' }),
-        h('div', { class: 'list' },
-          TRAIN_OPERATIONS.map((op) => operationCell(op, op.id === state.op, (id) => { state.op = id; draw(); })),
-        ),
-      ),
-      h('section', { class: 'group' },
-        h('h2', { class: 'group-header', text: 'Dificuldade' }),
-        h('div', { class: 'segmented', role: 'group', 'aria-label': 'Dificuldade' },
-          DIFFICULTIES.map((d) => h('button', {
-            type: 'button',
-            'aria-pressed': d.id === state.diff ? 'true' : 'false',
-            onclick: () => { state.diff = d.id; draw(); },
-            text: d.label,
-          })),
-        ),
-      ),
-      h('div', { class: 'actions p2-start' },
-        h('button', { type: 'button', class: 'btn large', onclick: start }, 'Começar'),
-      ),
-    );
-  };
+  const cards = TRAIN_OPERATIONS.map((op) => operationCard(op, op.id === state.op, (id) => {
+    state.op = id;
+    for (const card of cards) card.setAttribute('aria-pressed', String(card.dataset.op === id));
+  }));
+
+  const slider = h('div', { class: 'slider3', role: 'radiogroup', 'aria-label': 'Dificuldade' },
+    DIFFICULTIES.map((d) => h('button', {
+      type: 'button',
+      role: 'radio',
+      'aria-checked': d.id === state.diff ? 'true' : 'false',
+      onclick: () => {
+        state.diff = d.id;
+        const idx = DIFFICULTIES.findIndex((x) => x.id === d.id);
+        slider.style.setProperty('--idx', String(Math.max(0, idx)));
+        for (const btn of slider.querySelectorAll('button')) {
+          btn.setAttribute('aria-checked', String(btn.textContent === d.label));
+        }
+      },
+      text: d.label,
+    })),
+  );
+  slider.style.setProperty('--idx', String(Math.max(0, DIFFICULTIES.findIndex((d) => d.id === state.diff))));
 
   const onKey = (e) => {
     if (e.key === 'Enter' && !e.target.closest?.('button')) start();
@@ -65,10 +63,19 @@ function renderSetup(container, ctx) {
   document.addEventListener('keydown', onKey);
   container.append(
     header('Treino', { back: '#/', backLabel: 'Início' }),
-    h('p', { class: 'p2-intro t-callout', text: 'Pratique sem pressa. Depois de cada resposta, veja a explicação passo a passo.' }),
-    area,
+    h('p', { class: 'p2-intro', text: 'Pratique sem pressa. Depois de cada resposta, veja a explicação passo a passo.' }),
+    h('section', { class: 'group' },
+      h('h2', { class: 'section-title', text: 'Operação' }),
+      h('div', { class: 'op-grid' }, cards),
+    ),
+    h('section', { class: 'group' },
+      h('h2', { class: 'section-title', text: 'Dificuldade' }),
+      slider,
+    ),
+    h('div', { class: 'actions train-start' },
+      h('button', { type: 'button', class: 'btn brand large', onclick: start }, 'Começar'),
+    ),
   );
-  draw();
   return () => document.removeEventListener('keydown', onKey);
 }
 
@@ -168,7 +175,7 @@ function playTraining(container, { op, diff }, ctx) {
     if (explanationForQuestion.lessonId) {
       links.push(h('a', { class: 'btn plain', href: `#/lesson/${explanationForQuestion.lessonId}` }, 'Ver lição'));
     }
-    links.push(h('button', { type: 'button', class: 'btn', onclick: next }, 'Próxima'));
+    links.push(h('button', { type: 'button', class: 'btn brand', onclick: next }, 'Próxima'));
     children.push(h('div', { class: 'actions' }, links));
     stage.append(h('div', { class: 'p2-card', role: 'status' }, children));
   }

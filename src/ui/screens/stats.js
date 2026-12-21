@@ -1,6 +1,7 @@
 // Estatísticas por operação: respondidas, precisão, tempo médio e ponto fraco.
 import { h, header, formatSeconds, confirmDialog } from '../dom.js';
-import { icon, iconTile, OPERATION_ICON } from '../icons.js';
+import { icon } from '../icons.js';
+import { operationGlyph } from '../art.js';
 import { OPERATIONS } from '../../core/questions.js';
 import { lessonsByOperation } from '../../learn/index.js';
 
@@ -20,7 +21,7 @@ function meterLevel(accuracy) {
 function weakestBlock(ctx, stats) {
   const weakest = ctx.progress.getWeakestOperation();
   if (!weakest) {
-    return h('p', { class: 'p2-intro t-callout', text: 'Responda pelo menos 10 questões de uma operação para descobrir seu ponto fraco.' });
+    return h('p', { class: 'p2-intro', text: 'Responda pelo menos 10 questões de uma operação para descobrir seu ponto fraco.' });
   }
   const info = OPERATIONS.find((op) => op.id === weakest);
   const group = lessonsByOperation().find((g) => g.operation === weakest);
@@ -29,12 +30,11 @@ function weakestBlock(ctx, stats) {
   const eligible = Object.values(stats).filter((s) => s.answered >= 10).length;
   // Com uma só operação praticada e boa precisão, não há "ponto fraco" de verdade.
   if (eligible < 2 && acc >= 90) {
-    return h('p', { class: 'p2-intro t-callout', text: `Ótimo: ${acc}% de precisão em ${info.label}. Pratique outras operações para comparar seu desempenho.` });
+    return h('p', { class: 'p2-intro', text: `Ótimo: ${acc}% de precisão em ${info.label}. Pratique outras operações para comparar seu desempenho.` });
   }
-  const [name, color] = OPERATION_ICON[weakest];
   return h('section', { class: 'p2-hero' },
     h('div', { class: 'p2-hero-head' },
-      iconTile(name, color),
+      h('span', { class: 'op-glyph sm', 'aria-hidden': 'true', text: operationGlyph(weakest) }),
       h('div', { class: 'p2-hero-text' },
         h('span', { class: 'p2-hero-kicker', text: 'Para praticar' }),
         h('span', { class: 'p2-hero-title', text: info.label }),
@@ -47,30 +47,33 @@ function weakestBlock(ctx, stats) {
   );
 }
 
+// Um cartão por operação: símbolo, precisão em número grande, barra em pílula e tempo médio.
 function operationGroup(stats) {
   return h('section', { class: 'group' },
-    h('h2', { class: 'group-header', text: 'Por operação' }),
-    h('div', { class: 'list' },
+    h('h2', { class: 'section-title', text: 'Por operação' }),
+    h('div', { class: 'stat-grid' },
       PRACTICE_OPERATIONS.map((op) => {
         const s = stats[op.id];
         const answered = s?.answered ?? 0;
         const accuracy = answered ? pct(s.correct, answered) : null;
-        const [name, color] = OPERATION_ICON[op.id];
         const subtitle = answered
           ? `${answered} respondidas · tempo médio ${formatSeconds(s.totalMs / answered)}`
           : 'Ainda não praticada';
-        return h('div', { class: 'cell p2-stat-cell' },
-          iconTile(name, color),
-          h('span', { class: 'cell-text' },
-            h('span', { class: 'cell-title', text: op.label }),
-            h('span', { class: 'cell-subtitle', text: subtitle }),
-            h('span', {
-              class: accuracy === null ? 'meter' : `meter ${meterLevel(accuracy)}`,
-              role: 'img',
-              'aria-label': accuracy === null ? 'sem dados' : `${accuracy}% de precisão`,
-            }, h('span', { style: `width: ${accuracy ?? 0}%` })),
+        return h('div', { class: 'card stat-card' },
+          h('div', { class: 'stat-head' },
+            h('span', { class: 'op-glyph sm', 'aria-hidden': 'true', text: operationGlyph(op.id) }),
+            h('span', { class: 'card-title', text: op.label }),
           ),
-          h('span', { class: 'cell-detail', text: accuracy === null ? '—' : `${accuracy}%` }),
+          h('div', { class: 'stat-figure' },
+            h('span', { class: 'metric-value', text: accuracy === null ? '—' : `${accuracy}%` }),
+            h('span', { class: 'micro', text: accuracy === null ? 'sem dados' : 'precisão' }),
+          ),
+          h('span', {
+            class: accuracy === null ? 'bar' : `bar ${meterLevel(accuracy)}`,
+            role: 'img',
+            'aria-label': accuracy === null ? 'sem dados' : `${accuracy}% de precisão`,
+          }, h('span', { style: `width: ${accuracy ?? 0}%` })),
+          h('span', { class: 'cell-subtitle', text: subtitle }),
         );
       }),
     ),
@@ -88,7 +91,7 @@ export function render(container, params, ctx) {
       h('div', { class: 'p2-empty' },
         icon('chart-bar', { size: 48 }),
         h('p', { class: 't-title3', text: 'Ainda não há dados' }),
-        h('p', { class: 'p2-intro t-callout', text: 'Resolva questões no Treino ou no Jogo para ver seu desempenho aqui.' }),
+        h('p', { class: 'p2-intro', text: 'Resolva questões no Treino ou no Jogo para ver seu desempenho aqui.' }),
         h('a', { class: 'btn', href: '#/train' }, 'Ir para o Treino'),
       ),
     );
@@ -104,10 +107,10 @@ export function render(container, params, ctx) {
   });
 
   container.append(
-    h('div', { class: 'p2-picker' },
+    h('div', { class: 'stats-page' },
       weakestBlock(ctx, stats),
       operationGroup(stats),
-      h('div', { class: 'actions' }, resetBtn),
+      h('div', { class: 'actions stats-reset' }, resetBtn),
     ),
   );
   return undefined;

@@ -1,14 +1,14 @@
-// Tela de configuração da partida: modo e operação em listas com check, dificuldade em segmentado.
+// Tela de configuração da partida: modos em cartões selecionáveis, operação em pílulas, dificuldade em slider3.
 // Lembra a última escolha. Enter começa a partida.
 import { h, header, formatSeconds } from '../dom.js';
-import { icon, iconTile, MODE_ICON, OPERATION_ICON } from '../icons.js';
+import { modeArt } from '../art.js';
 import { MODES, getMode } from '../../core/modes.js';
 import { OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
 import { leaderboardKey } from '../../core/leaderboard.js';
 import { formatNumber } from '../../core/format.js';
 
 const PLAYABLE = MODES.filter((m) => !m.daily && m.id !== 'practice');
-// Subtítulos curtos para a lista (cabem em uma ou duas linhas); os modos mantêm a descrição completa.
+// Subtítulos curtos para os cartões (cabem em duas linhas); os modos mantêm a descrição completa.
 const SHORT_DESCRIPTION = {
   sprint: '60 s para acertar o máximo',
   survival: '3 vidas, o tempo encolhe',
@@ -35,19 +35,15 @@ function loadSetup(ctx, params) {
 }
 
 function setPressed(el, on) {
-  el.classList.toggle('selected', on);
   el.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
-// Célula de escolha: tile opcional, título, subtítulo opcional e check (visível só quando selecionada).
-function choiceCell({ tile = null, title, subtitle = null, onPick }) {
-  return h('button', { type: 'button', class: 'cell', onclick: onPick },
-    tile ? iconTile(tile[0], tile[1]) : null,
-    h('span', { class: 'cell-text' },
-      h('span', { class: 'cell-title', text: title }),
-      subtitle ? h('span', { class: 'cell-subtitle', text: subtitle }) : null,
-    ),
-    h('span', { class: 'cell-accessory' }, icon('check', { size: 20 })),
+// Cartão de modo: grafismo pequeno, nome e subtítulo. Selecionado acende com a cor de marca (CSS).
+function modeChoice(mode, onPick) {
+  return h('button', { type: 'button', class: 'card selectable mode-choice', onclick: onPick },
+    h('span', { class: 'mode-choice-art' }, modeArt(mode.id, { width: 84, height: 102 })),
+    h('span', { class: 'card-title', text: mode.name }),
+    h('span', { class: 'card-desc', text: SHORT_DESCRIPTION[mode.id] ?? mode.description }),
   );
 }
 
@@ -56,7 +52,8 @@ export function render(container, params, ctx) {
   const modeButtons = new Map();
   const opButtons = new Map();
   const diffButtons = new Map();
-  const bestEl = h('p', { class: 'group-footer', attrs: { 'aria-live': 'polite' } });
+  const bestEl = h('p', { class: 'setup-best', attrs: { 'aria-live': 'polite' } });
+  const diffControl = h('div', { class: 'slider3', role: 'group', 'aria-label': 'Dificuldade' });
 
   function bestText() {
     const mode = getMode(state.mode);
@@ -69,6 +66,8 @@ export function render(container, params, ctx) {
   function refresh() {
     for (const [id, btn] of modeButtons) setPressed(btn, id === state.mode);
     for (const [id, btn] of opButtons) setPressed(btn, id === state.op);
+    const diffIndex = Math.max(0, DIFFICULTIES.findIndex((d) => d.id === state.diff));
+    diffControl.style.setProperty('--idx', String(diffIndex));
     for (const [id, btn] of diffButtons) setPressed(btn, id === state.diff);
     bestEl.textContent = bestText();
   }
@@ -78,65 +77,58 @@ export function render(container, params, ctx) {
     ctx.navigate(`#/game?mode=${state.mode}&op=${state.op}&diff=${state.diff}`);
   }
 
-  const modeList = h('div', { class: 'list', attrs: { role: 'group', 'aria-label': 'Modo de jogo' } },
+  const modeGrid = h('div', { class: 'mode-grid', attrs: { role: 'group', 'aria-label': 'Modo de jogo' } },
     PLAYABLE.map((m) => {
-      const btn = choiceCell({
-        tile: MODE_ICON[m.id],
-        title: m.name,
-        subtitle: SHORT_DESCRIPTION[m.id] ?? m.description,
-        onPick: () => {
-          state.mode = m.id;
-          refresh();
-        },
+      const btn = modeChoice(m, () => {
+        state.mode = m.id;
+        refresh();
       });
       modeButtons.set(m.id, btn);
       return btn;
     }),
   );
 
-  const opList = h('div', { class: 'list', attrs: { role: 'group', 'aria-label': 'Operação' } },
+  const opPills = h('div', { class: 'pills', attrs: { role: 'group', 'aria-label': 'Operação' } },
     OPERATIONS.map((o) => {
-      const btn = choiceCell({
-        tile: OPERATION_ICON[o.id],
-        title: o.label,
-        onPick: () => {
+      const btn = h('button', {
+        type: 'button',
+        class: 'pill',
+        onclick: () => {
           state.op = o.id;
           refresh();
         },
-      });
+      }, o.label);
       opButtons.set(o.id, btn);
       return btn;
     }),
   );
 
-  const diffControl = h('div', { class: 'segmented', attrs: { role: 'group', 'aria-label': 'Dificuldade' } },
-    DIFFICULTIES.map((d) => {
-      const btn = h('button', {
-        type: 'button',
-        onclick: () => {
-          state.diff = d.id;
-          refresh();
-        },
-      }, d.label);
-      diffButtons.set(d.id, btn);
-      return btn;
-    }),
-  );
+  for (const d of DIFFICULTIES) {
+    const btn = h('button', {
+      type: 'button',
+      onclick: () => {
+        state.diff = d.id;
+        refresh();
+      },
+    }, d.label);
+    diffButtons.set(d.id, btn);
+    diffControl.append(btn);
+  }
 
-  const startButton = h('button', { type: 'button', class: 'btn large', onclick: start }, 'Começar');
+  const startButton = h('button', { type: 'button', class: 'pill-btn brand start-btn', onclick: start }, 'Começar');
 
   container.append(
     header('Jogar', { back: '#/', backLabel: 'Início' }),
-    h('section', { class: 'group' },
-      h('h2', { class: 'group-header', text: 'Modo' }),
-      modeList,
+    h('section', { class: 'setup-section' },
+      h('h2', { class: 'micro setup-label', text: 'Modo' }),
+      modeGrid,
     ),
-    h('section', { class: 'group' },
-      h('h2', { class: 'group-header', text: 'Operação' }),
-      opList,
+    h('section', { class: 'setup-section' },
+      h('h2', { class: 'micro setup-label', text: 'Operação' }),
+      opPills,
     ),
-    h('section', { class: 'group' },
-      h('h2', { class: 'group-header', text: 'Dificuldade' }),
+    h('section', { class: 'setup-section' },
+      h('h2', { class: 'micro setup-label', text: 'Dificuldade' }),
       diffControl,
       bestEl,
     ),

@@ -66,33 +66,25 @@ function backdropLayer(rng, text) {
 const DIGITS = '0123456789';
 
 function drawSprint(rng, group) {
-  // Rastro horizontal: o dígito da frente é o mais forte; os de trás somem por opacidade.
-  const seq = [];
-  for (let i = 0; i < 5; i++) seq.push(DIGITS[rng.int(1, 9)]);
-  const baseY = H * 0.5 + 40;
-  for (let i = 0; i < seq.length; i++) {
-    const idx = seq.length - 1 - i; // 0 = frente
-    const x = W * 0.7 - i * 58;
-    const isLead = idx === 0;
-    group.append(glyph(seq[idx], {
-      x,
-      y: baseY,
-      size: isLead ? 170 : 130,
-      fill: isLead ? 'var(--brand)' : 'var(--ink)',
-      opacity: isLead ? 1 : Math.max(0.05, 0.42 - i * 0.1),
-    }));
-  }
-  for (let i = 0; i < 4; i++) {
+  // Um dígito em disparada: o número forte à direita e linhas de velocidade atrás dele.
+  const lead = DIGITS[rng.int(2, 9)];
+  const baseY = H * 0.5 + 60;
+  group.append(glyph(lead, { x: W * 0.64, y: baseY, size: 200, fill: 'var(--brand)' }));
+  const lines = [
+    [-118, 0.9], [-84, 0.55], [-50, 1], [-16, 0.7], [18, 0.4],
+  ];
+  lines.forEach(([dy, len], i) => {
+    const width = Math.round((W * 0.38) * len);
     group.append(el('rect', {
-      x: 18 + rng.int(0, 60),
-      y: baseY - 110 + i * 26,
-      width: 60 + rng.int(0, 90),
-      height: 3,
-      rx: 1.5,
-      style: 'fill: var(--brand)',
-      opacity: 0.18 + i * 0.1,
+      x: W * 0.46 - width,
+      y: baseY + dy,
+      width,
+      height: i === 2 ? 4 : 3,
+      rx: 2,
+      style: i === 2 ? 'fill: var(--brand)' : 'fill: var(--ink)',
+      opacity: i === 2 ? 0.9 : 0.22 + 0.06 * i,
     }));
-  }
+  });
 }
 
 function drawSurvival(rng, group) {

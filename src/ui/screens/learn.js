@@ -1,6 +1,7 @@
-// Tela Aprender: lições agrupadas por operação, com estrelas de progresso.
+// Tela Aprender: grid de cartões de lição, agrupados por operação. Cada grupo tem seu símbolo grande.
 import { h, header } from '../dom.js';
-import { icon, iconTile, stars, OPERATION_ICON } from '../icons.js';
+import { icon, stars } from '../icons.js';
+import { operationGlyph } from '../art.js';
 import { lessonsByOperation } from '../../learn/index.js';
 
 // Mantido para quem importa daqui (ex.: prática): as estrelas agora vêm de icons.js.
@@ -8,16 +9,15 @@ export function starsNode(count) {
   return stars(count);
 }
 
-function lessonCell(lesson, operation, ctx) {
-  const [name, color] = OPERATION_ICON[operation];
-  return h('a', { class: 'cell', href: `#/lesson/${lesson.id}` },
-    iconTile(name, color),
-    h('span', { class: 'cell-text' },
-      h('span', { class: 'cell-title', text: lesson.title }),
-      h('span', { class: 'cell-subtitle', text: lesson.summary }),
+function lessonCard(lesson, operation, ctx) {
+  return h('a', { class: 'lesson-card press', href: `#/lesson/${lesson.id}` },
+    h('span', { class: 'lesson-glyph', 'aria-hidden': 'true', text: operationGlyph(operation) }),
+    h('span', { class: 'card-title', text: lesson.title }),
+    h('span', { class: 'lesson-sum', text: lesson.summary }),
+    h('span', { class: 'lesson-foot' },
+      stars(ctx.progress.getLessonStars(lesson.id)),
+      h('span', { class: 'lesson-go', 'aria-hidden': 'true' }, icon('chevron-right', { size: 16 })),
     ),
-    h('span', { class: 'cell-detail' }, stars(ctx.progress.getLessonStars(lesson.id))),
-    h('span', { class: 'cell-accessory' }, icon('chevron-right', { size: 14 })),
   );
 }
 
@@ -25,12 +25,15 @@ export function render(container, params, ctx) {
   container.append(
     header('Aprender', { back: '#/', backLabel: 'Início' }),
     h('p', {
-      class: 'p2-intro t-callout',
+      class: 'p2-intro',
       text: 'Técnicas de cálculo mental para resolver mais rápido. Estude uma lição e depois pratique 10 questões.',
     }),
-    ...lessonsByOperation().map((group) => h('section', { class: 'group' },
-      h('h2', { class: 'group-header', text: group.label }),
-      h('div', { class: 'list' }, group.lessons.map((lesson) => lessonCell(lesson, group.operation, ctx))),
+    ...lessonsByOperation().map((group) => h('section', { class: 'learn-group' },
+      h('div', { class: 'op-head' },
+        h('span', { class: 'op-glyph', 'aria-hidden': 'true', text: operationGlyph(group.operation) }),
+        h('h2', { class: 'h2', text: group.label }),
+      ),
+      h('div', { class: 'lesson-grid' }, group.lessons.map((lesson) => lessonCard(lesson, group.operation, ctx))),
     )),
   );
 }
