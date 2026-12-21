@@ -1833,3 +1833,22 @@ html:has(.play) body {
 .play .game-area > .keypad { flex-shrink: 0; }
 /* Contagem: a Ilha grande fica no lugar da questão, não em cima do teclado. */
 .play .island--hero { top: 32svh; }
+
+/* Sem enfeite genérico: nada de brilho difuso, granulação, gradiente no banner,
+   halo atrás do Fibo ou sombra colorida. Superfícies chapadas e bordas. */
+body::before,
+body::after { content: none; }
+.cover[data-hero="banner"] {
+  background: var(--brand);
+  box-shadow: none;
+}
+.cover-fibo::before,
+.cover[data-hero="banner"] .cover-fibo::before { content: none; }
+.fibo { filter: none; }
+.cover[data-hero="banner"] .cover-actions .pill-btn.ghost {
+  background: transparent;
+  border: 1.5px solid #fff;
+  color: #fff;
+}
+.cover[data-hero="banner"] .fib-num { text-shadow: none; }
+.daily { box-shadow: none; }
