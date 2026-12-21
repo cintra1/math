@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Math Sprint — Catálogo de componentes</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* Só layout do catálogo; os componentes vêm de css/style.css. */
+    .catalog { display: flex; flex-direction: column; gap: 32px; padding: 8px 0 48px; }
+    .catalog section { display: flex; flex-direction: column; gap: 12px; }
+    .catalog h2 { font-size: 22px; line-height: 28px; font-weight: 700; }
+    .catalog .demo { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--bg-elevated); }
+    .catalog .demo-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .catalog .demo-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .catalog .grid-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+    .catalog .icon-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: 12px; background: var(--bg-elevated); color: var(--label); }
+    .catalog .icon-cell code { font-size: 12px; color: var(--label-2); }
+    .catalog .toggle-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: var(--bg); }
+    .catalog .toggle-bar p { color: var(--label-2); font-size: 13px; line-height: 18px; }
+    .catalog .stage { width: 100%; }
+    .catalog .narrow { max-width: 360px; }
+    .catalog .keypad-demo { margin: 0; }
+    .catalog .tile-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .catalog .tile-row span.label-chip { font-size: 12px; line-height: 16px; color: var(--label-2); }
+    .catalog .tile-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .catalog .block-demo { width: 100%; max-width: 420px; }
+    .catalog .block-demo .btn { width: 100%; }
+    .catalog .demo.plain { background: transparent; padding: 0; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+
+  <script type="module">
+    import { h, header, confirmDialog } from '../src/ui/dom.js';
+    import { icon, iconTile, stars, ICON_NAMES, MODE_ICON, OPERATION_ICON } from '../src/ui/icons.js';
+    import { createKeypad } from '../src/ui/keypad.js';
+    import { showToast } from '../src/ui/toast.js';
+
+    const app = document.getElementById('app');
+    const section = (title, ...children) => h('section', { class: 'stack' }, h('h2', { text: title }), ...children);
+    const demo = (...children) => h('div', { class: 'demo' }, children);
+
+    // Tema do catálogo: sistema, claro ou escuro (define data-theme no <html>, como o app faz).
+    const themeOptions = [['auto', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']];
+    const themeBtns = themeOptions.map(([value, label]) => h('button', {
+      type: 'button', 'aria-pressed': 'false', dataset: { theme: value }, text: label,
+      onclick: () => setTheme(value),
+    }));
+    function setTheme(value) {
+      if (value === 'auto') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = value;
+      for (const b of themeBtns) b.setAttribute('aria-pressed', String(b.dataset.theme === value));
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#000000' : '#f2f2f7');
+    }
+    const toggleBar = h('div', { class: 'toggle-bar' },
+      h('div', { class: 'segmented narrow', role: 'group', 'aria-label': 'Tema do catálogo' }, themeBtns),
+      h('p', { text: 'Tema do catálogo' }),
+    );
+
+    // Tipografia
+    const typeRows = [
+      ['t-large', 'Large Title', '34/41 · 700'],
+      ['t-title1', 'Título 1 (resultado)', '28/34 · 700'],
+      ['t-title2', 'Título 2', '22/28 · 700'],
+      ['t-title3', 'Título 3', '20/25 · 600'],
+      ['t-headline', 'Headline (título de célula)', '17/22 · 600'],
+      ['', 'Corpo padrão do texto', '17/22 · 400'],
+      ['t-callout', 'Callout', '16/21 · 400'],
+      ['t-subhead', 'Subheadline', '15/20 · 400'],
+      ['t-footnote', 'Footnote (rótulo de grupo)', '13/18 · 400'],
+      ['t-caption', 'Caption (rótulo do HUD)', '12/16 · 400'],
+    ].map(([cls, text, spec]) => h('div', { class: 'demo-row', style: 'justify-content: space-between' },
+      h('span', { class: cls, text }),
+      h('span', { class: 't-caption muted', text: `${spec} · ${cls || 'corpo'}` }),
+    ));
+    const numerals = h('div', { class: 'demo-row' },
+      h('span', { class: 'question', style: 'font-size: 48px', text: '12 × 34' }),
+      h('span', { class: 'metric-value', text: '1.240' }),
+    );
+
+    // Navegação
+    const navDemo = h('div', { class: 'demo', style: 'padding: 0; overflow: hidden' },
+      header('Aprender', { back: '#/' }),
+      h('div', { class: 'cell', style: 'min-height: 120px', text: 'Conteúdo rolável sob a barra translúcida' }),
+    );
+    const navTrailing = h('div', { class: 'demo', style: 'padding: 0; overflow: hidden' },
+      header('Ranking', { back: '#/', large: false, trailing: h('button', { type: 'button', class: 'btn small', text: 'Filtro' }) }),
+      header('Início', { back: null, large: false }),
+    );
+
+    // Listas
+    const cell = (tileName, tileColor, title, subtitle, extra = {}) => h(extra.tag || 'button', {
+      type: 'button', class: `cell${extra.selected ? ' selected' : ''}`,
+    },
+      tileName ? iconTile(tileName, tileColor) : null,
+      h('span', { class: 'cell-text' },
+        h('span', { class: 'cell-title', text: title }),
+        subtitle ? h('span', { class: 'cell-subtitle', text: subtitle }) : null,
+      ),
+      extra.detail ? h('span', { class: 'cell-detail', text: extra.detail }) : null,
+      h('span', { class: 'cell-accessory' }, extra.selected ? icon('check', { size: 20 }) : icon('chevron-right', { size: 16 })),
+    );
+    const switchRow = (label, on) => h('label', { class: 'cell switch-cell' },
+      h('span', { class: 'switch-label', text: label }),
+      h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: on ? true : null }),
+    );
+
+    // Ações
+    const btnDemo = h('div', { class: 'stack block-demo' },
+      h('button', { type: 'button', class: 'btn', text: 'Jogar' }),
+      h('button', { type: 'button', class: 'btn secondary', text: 'Secundário' }),
+      h('button', { type: 'button', class: 'btn plain', text: 'Texto (plain)' }),
+      h('button', { type: 'button', class: 'btn destructive', text: 'Apagar recordes' }),
+      h('button', { type: 'button', class: 'btn destructive filled', text: 'Confirmar exclusão' }),
+      h('button', { type: 'button', class: 'btn large', text: 'Jogar o desafio' }),
+      h('button', { type: 'button', class: 'btn', disabled: true, text: 'Desabilitado' }),
+    );
+    const btnSmall = h('div', { class: 'demo-row' },
+      h('button', { type: 'button', class: 'btn small', text: 'Pequeno' }),
+      h('button', { type: 'button', class: 'btn small secondary', text: 'Secundário' }),
+      h('button', { type: 'button', class: 'btn small ghost', text: 'Ghost' }),
+    );
+
+    // Segmentado e chips
+    const segDemo = h('div', { class: 'segmented narrow', role: 'group', 'aria-label': 'Dificuldade' },
+      ['Fácil', 'Médio', 'Difícil'].map((t, i) => h('button', { type: 'button', 'aria-pressed': i === 1 ? 'true' : 'false', text: t,
+        onclick: (e) => {
+          for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+        } })),
+    );
+    const chipDemo = h('div', { class: 'chips' },
+      ['Soma', 'Subtração', 'Multiplicação'].map((t, i) => h('button', { type: 'button', class: `chip${i === 0 ? ' selected' : ''}`, text: t })),
+    );
+
+    // HUD
+    const hudDemo = h('div', { class: 'demo' },
+      h('div', { class: 'hud' },
+        h('div', { class: 'hud-item' }, h('span', { class: 'hud-value', text: '0:42' }), h('span', { class: 'hud-label', text: 'Tempo' })),
+        h('div', { class: 'hud-item lives' }, h('span', { class: 'hud-value' }, icon('heart-fill', { size: 20 }), icon('heart-fill', { size: 20 }), icon('heart', { size: 20 })), h('span', { class: 'hud-label', text: 'Vidas' })),
+        h('div', { class: 'hud-item' }, h('span', { class: 'hud-value', text: '1.240' }), h('span', { class: 'hud-label', text: 'Pontos' })),
+        h('div', { class: 'hud-item combo' }, h('span', { class: 'hud-value', text: '×1,5' }), h('span', { class: 'hud-label', text: 'Combo' })),
+      ),
+      h('div', { class: 'timer-bar' }, h('span', { style: 'transform: scaleX(0.7)' })),
+      h('div', { class: 'timer-bar warn' }, h('span', { style: 'transform: scaleX(0.4)' })),
+      h('div', { class: 'timer-bar danger' }, h('span', { style: 'transform: scaleX(0.12)' })),
+    );
+
+    // Questão e resposta
+    const ansOk = h('div', { class: 'answer ok', text: '84' });
+    const ansBad = h('div', { class: 'answer bad', text: '81' });
+    const ansEmpty = h('div', { class: 'answer empty-hint', text: '?' });
+    const ansActive = h('div', { class: 'answer active', text: '4' });
+    const pulse = (el, cls, ms) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
+    const qDemo = h('div', { class: 'demo game-area' },
+      h('div', { class: 'question', attrs: { 'aria-live': 'polite' } }, '12 × 7', h('span', { class: 'question-sub', text: 'quanto é?' })),
+      ansActive,
+      h('div', { class: 'demo-row' },
+        h('button', { type: 'button', class: 'btn small', text: 'Animar acerto', onclick: () => pulse(ansOk, 'ok', 160) }),
+        h('button', { type: 'button', class: 'btn small', text: 'Animar erro', onclick: () => pulse(ansBad, 'shake', 240) }),
+      ),
+      h('div', { class: 'demo-row' }, ansOk, ansBad, ansEmpty),
+    );
+
+    // Teclado
+    const keyLog = h('div', { class: 'answer active', text: '' });
+    const keypad = createKeypad({ onKey: (k) => {
+      if (k === 'Backspace') keyLog.textContent = keyLog.textContent.slice(0, -1);
+      else if (k === 'Enter') keyLog.textContent = '';
+      else keyLog.textContent += k;
+    }, allowDecimal: true });
+    const keypadDemo = h('div', { class: 'demo keypad-demo' }, keyLog, keypad);
+
+    // V/F
+    const tfDemo = h('div', { class: 'demo' },
+      h('div', { class: 'question', style: 'font-size: 40px', text: '7 × 8 = 56' }),
+      h('div', { class: 'tf-buttons' },
+        h('button', { type: 'button', class: 'tf-true' }, icon('check', { size: 26 }), h('span', { text: 'Verdadeiro' })),
+        h('button', { type: 'button', class: 'tf-false' }, icon('xmark', { size: 26 }), h('span', { text: 'Falso' })),
+      ),
+    );
+
+    // Métricas e meter
+    const metricsDemo = h('div', { class: 'demo plain' },
+      h('div', { class: 'metrics' },
+        h('div', { class: 'metric primary' }, h('span', { class: 'metric-value', text: '1.240' }), h('span', { class: 'metric-label', text: 'Pontuação do recorde' })),
+        h('div', { class: 'metric' }, h('span', { class: 'metric-value', text: '32' }), h('span', { class: 'metric-label', text: 'Acertos' })),
+        h('div', { class: 'metric' }, h('span', { class: 'metric-value', text: '94%' }), h('span', { class: 'metric-label', text: 'Precisão' })),
+      ),
+      h('div', { class: 'stack' },
+        h('span', { class: 'meter good' }, h('span', { style: 'width: 92%' })),
+        h('span', { class: 'meter mid' }, h('span', { style: 'width: 64%' })),
+        h('span', { class: 'meter low' }, h('span', { style: 'width: 28%' })),
+      ),
+    );
+
+    // Passos e callout
+    const stepsDemo = h('div', { class: 'demo' },
+      h('ol', { class: 'steps' },
+        h('li', { text: 'Some 12 e 12 → 24.' }),
+        h('li', { text: 'Some 24 de novo → 48.' }),
+        h('li', { text: 'Some 48 + 1 → 49. Resposta 49.' }),
+      ),
+      h('div', { class: 'callout' }, icon('lightbulb', { size: 22 }), h('span', { text: 'Dica: 12 × 4 é o dobro de 12 × 2.' })),
+    );
+
+    // Estrelas
+    const starsDemo = h('div', { class: 'demo-row' }, [0, 1, 2, 3].map((n) => h('span', { class: 'demo-col', style: 'align-items: center' }, stars(n), h('span', { class: 'hint', text: `${n} de 3` }))));
+
+    // Sheet e toast
+    const sheetDemo = h('div', { class: 'demo-row' },
+      h('button', { type: 'button', class: 'btn small', text: 'Abrir sheet', onclick: async () => {
+        const ok = await confirmDialog('Apagar todos os recordes deste dispositivo?', { okLabel: 'Apagar', cancelLabel: 'Cancelar', danger: true });
+        showToast(ok ? 'Recordes apagados' : 'Nada foi apagado');
+      } }),
+    );
+    const toastDemo = h('div', { class: 'demo-row' },
+      h('button', { type: 'button', class: 'btn small secondary', text: 'Mostrar toast', onclick: () => showToast('Resultado copiado!') }),
+      h('button', { type: 'button', class: 'btn small secondary', text: 'Toast com ação', onclick: () => showToast('Nova versão disponível', { duration: 0, action: { label: 'Atualizar', onClick: () => showToast('Atualizado') } }) }),
+    );
+
+    // Ícones
+    const iconGrid = h('div', { class: 'grid-icons' }, ICON_NAMES.map((name) => h('div', { class: 'icon-cell' },
+      icon(name, { size: 28 }), h('code', { text: name }))));
+    const iconSizes = h('div', { class: 'demo-row' },
+      [16, 22, 28, 36].map((size) => h('span', { class: 'demo-col', style: 'align-items: center; color: var(--accent)' }, icon('bolt', { size }), h('span', { class: 'hint', text: `${size}px` }))));
+
+    // Tiles
+    const tileRow = (map) => h('div', { class: 'tile-row' }, Object.entries(map).map(([key, [name, color]]) =>
+      h('div', { class: 'tile-item' }, iconTile(name, color), h('span', { class: 'label-chip', text: key }))));
+
+    // Tabela, banners e legado
+    const tableDemo = h('div', { class: 'table-wrap' },
+      h('table', { class: 'table' },
+        h('thead', {}, h('tr', {}, h('th', { text: 'Operação' }), h('th', { class: 'num', text: 'Respostas' }), h('th', { class: 'num', text: 'Precisão' }))),
+        h('tbody', {},
+          h('tr', {}, h('th', { scope: 'row', text: 'Multiplicação' }), h('td', { class: 'num', text: '42' }), h('td', { class: 'num', text: '91%' })),
+          h('tr', { class: 'rank-highlight' }, h('th', { scope: 'row', text: 'Divisão' }), h('td', { class: 'num', text: '18' }), h('td', { class: 'num', text: '61%' })),
+        ),
+      ),
+    );
+    const bannersDemo = h('div', { class: 'stack' },
+      h('div', { class: 'banner' }, 'Banner neutro.'),
+      h('div', { class: 'banner warn' }, 'Armazenamento indisponível: recordes não serão salvos.'),
+      h('div', { class: 'banner error', role: 'alert' }, 'Não foi possível abrir esta tela.'),
+    );
+    const legacyDemo = h('div', { class: 'stack demo plain' },
+      h('div', { class: 'cards' },
+        h('a', { class: 'card featured', href: '#' }, h('span', { class: 'card-icon', text: '' }), h('span', { class: 'card-title', text: 'Desafio Diário' }), h('span', { class: 'card-desc', text: 'As mesmas 15 questões para todos hoje.' }), h('span', { class: 'card-meta', text: 'Seu recorde de hoje: 0:42' })),
+        h('a', { class: 'card', href: '#' }, h('span', { class: 'card-title', text: 'Treino' }), h('span', { class: 'card-desc', text: 'Pratique sem pressa.' })),
+      ),
+      h('a', { class: 'lesson-card', href: '#' }, h('span', { class: 'lesson-body' }, h('span', { class: 'lesson-title', text: 'Multiplicar por 11' }), h('span', { class: 'lesson-summary', text: 'Some os dígitos vizinhos.' })), stars(2), h('span', { class: 'chev', text: '›' })),
+      h('div', { class: 'panel' }, h('p', { class: 'hint', text: 'Ponto fraco: Divisão' }), h('p', { class: 'muted', text: 'Precisão de 61% em 18 questões.' })),
+      h('div', { class: 'example' }, h('span', { class: 'muted small', text: 'Exemplo 1' }), h('div', { class: 'answer-line', text: 'Resposta: 121' })),
+      h('div', { class: 'share-box', text: 'Math Sprint: 1.240 pontos em 60 s!' }),
+    );
+
+    const sections = [
+      section('Tipografia', demo(typeRows, numerals)),
+      section('Barra de navegação e Large Title', navDemo, navTrailing),
+      section('Listas agrupadas', h('section', { class: 'group' },
+        h('h3', { class: 'group-header', text: 'Modo' }),
+        h('div', { class: 'list' },
+          cell('bolt', 'orange', 'Sprint', '60 s para acertar o máximo', { selected: true }),
+          cell('heart-fill', 'red', 'Sobrevivência', '3 vidas', {}),
+          cell('timer', 'accent', 'Contra-Relógio', null, { detail: '20 contas' }),
+        ),
+        h('p', { class: 'group-footer', text: 'Rodapé do grupo, explica a opção escolhida.' }),
+      ), h('section', { class: 'group' },
+        h('h3', { class: 'group-header', text: 'Aparência e teclado' }),
+        h('div', { class: 'list' }, switchRow('Sons', true), switchRow('Vibração', false)),
+      ), h('section', { class: 'group' },
+        h('div', { class: 'list' }, cell('gear', 'gray', 'Configurações', null, {})),
+      )),
+      section('Hero (Desafio Diário)', h('div', { class: 'hero' },
+        h('div', { class: 'hero-head' }, h('span', { class: 'tile lg', style: '--tile: var(--red)' }, icon('calendar', { size: 26 })),
+          h('div', { class: 'stack', style: 'gap: 2px' }, h('span', { class: 'hero-title', text: 'Desafio Diário' }), h('span', { class: 'hero-sub', text: 'As mesmas 15 questões mistas para todos.' }))),
+        h('div', { class: 'hero-metrics' }, h('span', {}, h('strong', { text: '0:42' }), 'Seu recorde'), h('span', {}, h('strong', { text: '#3' }), 'Posição')),
+        h('button', { type: 'button', class: 'btn large', text: 'Jogar o desafio' }),
+      )),
+      section('Botões', demo(btnDemo, btnSmall)),
+      section('Controle segmentado e chips', demo(segDemo, chipDemo)),
+      section('HUD e barra de tempo', hudDemo),
+      section('Questão, resposta e feedback', qDemo),
+      section('Teclado numérico (discador)', keypadDemo),
+      section('Verdadeiro ou falso', tfDemo),
+      section('Métricas, meter e tabela', metricsDemo, tableDemo),
+      section('Passos e dica', stepsDemo),
+      section('Estrelas', demo(starsDemo)),
+      section('Sheet (diálogo)', sheetDemo),
+      section('Toast (pílula)', toastDemo),
+      section('Banners', bannersDemo),
+      section('Cartões legados e lições', legacyDemo),
+      section('Tiles de modo', demo(tileRow(MODE_ICON))),
+      section('Tiles de operação', demo(tileRow(OPERATION_ICON))),
+      section(`Ícones (${ICON_NAMES.length})`, iconSizes, iconGrid),
+    ];
+
+    app.append(h('div', { class: 'catalog' }, toggleBar, ...sections));
+    setTheme('auto');
+  </script>
+</body>
+</html>

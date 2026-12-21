@@ -1,13 +1,15 @@
-// Configurações do usuário (som, vibração, teclado na tela). Módulo puro: recebe um storage.
+// Configurações do usuário (som, vibração, teclado na tela, aparência). Módulo puro: recebe um storage.
 
-export const DEFAULT_SETTINGS = Object.freeze({ sound: true, vibration: true, keypad: 'auto' });
+export const DEFAULT_SETTINGS = Object.freeze({ sound: true, vibration: true, keypad: 'auto', appearance: 'auto' });
 
 const KEYPAD_MODES = ['auto', 'always', 'never'];
+const APPEARANCES = ['auto', 'light', 'dark'];
 const STORAGE_KEY = 'settings';
 
 function isValid(key, value) {
   if (key === 'sound' || key === 'vibration') return typeof value === 'boolean';
   if (key === 'keypad') return KEYPAD_MODES.includes(value);
+  if (key === 'appearance') return APPEARANCES.includes(value);
   return false;
 }
 

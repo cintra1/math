@@ -69,8 +69,8 @@ test('manifest.webmanifest é JSON válido com os campos do PWA', () => {
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.background_color, '#0f1220');
-  assert.equal(manifest.theme_color, '#0f1220');
+  assert.equal(manifest.background_color, '#f2f2f7');
+  assert.equal(manifest.theme_color, '#f2f2f7');
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3, 'ícones 192, 512 e maskable');
 });
 

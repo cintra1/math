@@ -45,9 +45,60 @@ const ctx = {
   leaderboard: createLeaderboard(storage),
   progress: createProgress(storage),
   lastResult: null,
+  applyTheme,
 };
 
 let cleanup = null;
+
+// --- Tema (claro/escuro/automático) ---------------------------------------------------------
+// settings.appearance: 'auto' remove data-theme (segue prefers-color-scheme); 'light'/'dark' forçam.
+const THEME_COLORS = Object.freeze({ light: '#f2f2f7', dark: '#000000' });
+const darkQuery = globalThis.matchMedia ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
+
+// Ponto único de tema: atributo no <html> e <meta name="theme-color"> (a versão com media é removida).
+function applyTheme() {
+  const pref = settings.get().appearance;
+  const root = document.documentElement;
+  if (pref === 'light' || pref === 'dark') root.dataset.theme = pref;
+  else delete root.dataset.theme;
+  const resolved = pref === 'light' || pref === 'dark' ? pref : darkQuery?.matches ? 'dark' : 'light';
+  setThemeColor(THEME_COLORS[resolved]);
+}
+
+function setThemeColor(color) {
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  let meta = metas[0];
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.append(meta);
+  }
+  for (const extra of [...metas].slice(1)) extra.remove();
+  meta.removeAttribute('media');
+  meta.setAttribute('content', color);
+}
+
+darkQuery?.addEventListener?.('change', () => applyTheme());
+applyTheme();
+
+// --- Large Title: a barra mostra o título quando o grande sai da tela -----------------------
+let navObserver = null;
+
+function stopNavObserver() {
+  if (navObserver) navObserver.disconnect();
+  navObserver = null;
+}
+
+function watchLargeTitle(container) {
+  const title = container.querySelector('.large-title');
+  const bar = container.querySelector('.navbar');
+  if (!title || !bar || !('IntersectionObserver' in window)) return;
+  // rootMargin de 44 px: o título conta como "saído" quando passa por baixo da barra fixa.
+  navObserver = new IntersectionObserver(([entry]) => {
+    bar.classList.toggle('scrolled', !entry.isIntersecting);
+  }, { rootMargin: '-44px 0px 0px 0px', threshold: 0 });
+  navObserver.observe(title);
+}
 
 // '#/game?mode=sprint' → { path: ['game'], query: { mode: 'sprint' } }
 function parseHash(hash) {
@@ -215,9 +266,23 @@ function runCleanup() {
   cleanup = null;
 }
 
+// Troca de tela. Com View Transitions (e sem movimento reduzido), a pintura roda dentro de startViewTransition.
 function route() {
+  stopNavObserver();
   runCleanup();
   guard = null; // a guarda é de uma tela só
+  const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (typeof document.startViewTransition === 'function' && !reduce) {
+    const transition = document.startViewTransition(paint);
+    // A transição pode ser pulada (aba oculta, nova navegação): não é erro.
+    transition.ready?.catch?.(() => {});
+    transition.finished?.catch?.(() => {});
+  } else {
+    paint();
+  }
+}
+
+function paint() {
   clear(app);
   window.scrollTo(0, 0);
 
@@ -240,6 +305,7 @@ function route() {
   } catch (error) {
     showError(container, error);
   }
+  watchLargeTitle(container);
 }
 
 

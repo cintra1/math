@@ -41,6 +41,7 @@ const PRECACHE = [
   'src/ui/app.js',
   'src/ui/dom.js',
   'src/ui/feedback.js',
+  'src/ui/icons.js',
   'src/ui/keypad.js',
   'src/ui/pwa.js',
   'src/ui/screens/game.js',

@@ -1,4 +1,5 @@
 // Utilitários de DOM e formatação de tempo para a camada de UI. Sem dependências.
+import { icon } from './icons.js';
 
 const SKIP = new Set(['class', 'className', 'text', 'html', 'dataset', 'attrs']);
 
@@ -52,16 +53,27 @@ export function clear(el) {
   return el;
 }
 
-// Cabeçalho padrão de tela: botão voltar (‹) opcional + título.
-// back: href do botão voltar (default '#/'); null → sem botão.
-export function header(title, { back = '#/' } = {}) {
-  return h('header', { class: 'header' },
+// Barra de navegação + Large Title (contrato design-system §4). Retorna um DocumentFragment.
+// back: href do botão voltar (default '#/'); null → sem botão (home). backLabel: texto do botão ('Início', 'Aprender'…).
+// large: mostra o título grande abaixo da barra; sem ele, o título fica sempre visível na barra (classe .plain).
+// trailing: nó(s) à direita (ex.: botão de ação).
+export function header(title, { back = '#/', backLabel = 'Voltar', large = true, trailing = null } = {}) {
+  const frag = document.createDocumentFragment();
+  const nav = h('nav', { class: `navbar${large ? '' : ' plain'}`, 'aria-label': 'Navegação' },
     back === null
-      ? h('span', { class: 'spacer', 'aria-hidden': 'true' })
-      : h('a', { class: 'back', href: back, 'aria-label': 'Voltar', title: 'Voltar' }, '‹'),
-    h('h1', { class: 'title' }, title),
-    h('span', { class: 'spacer', 'aria-hidden': 'true' }),
+      ? h('span', { class: 'nav-side', 'aria-hidden': 'true' })
+      : h('a', { class: 'nav-back', href: back },
+          icon('chevron-left', { size: 22 }),
+          h('span', { class: 'nav-back-label', text: backLabel }),
+        ),
+    h('span', { class: 'nav-title', text: title }),
+    trailing
+      ? h('span', { class: 'nav-trailing' }, trailing)
+      : h('span', { class: 'nav-side', 'aria-hidden': 'true' }),
   );
+  frag.append(nav);
+  if (large) frag.append(h('h1', { class: 't-large large-title' }, title));
+  return frag;
 }
 
 // Dispositivo com toque: ponteiro grosso ou pontos de toque (usado pelo teclado automático).
@@ -90,14 +102,17 @@ export function formatSeconds(ms) {
 
 // Diálogo de confirmação dentro da página (confirm() nativo é bloqueado em iframes com sandbox).
 // Enquanto aberto, captura o teclado: Enter confirma, Escape cancela, demais teclas são ignoradas.
+// Visual: sheet inferior (≤ 600 px) ou alerta central (> 600 px), com entrada/saída animadas (CSS).
 export function confirmDialog(message, { okLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false } = {}) {
   return new Promise((resolve) => {
     const prevFocus = document.activeElement;
+    const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const onRoute = () => close(false); // ex.: a partida terminou enquanto o diálogo estava aberto
     const close = (value) => {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('routechange', onRoute);
-      overlay.remove();
+      overlay.classList.remove('open');
+      setTimeout(() => overlay.remove(), reduceMotion ? 0 : 260);
       if (prevFocus && prevFocus.focus) prevFocus.focus();
       resolve(value);
     };
@@ -107,19 +122,25 @@ export function confirmDialog(message, { okLabel = 'Confirmar', cancelLabel = 'C
       else if (e.key === 'Enter') { e.preventDefault(); close(true); }
       else if (e.key !== 'Tab') e.preventDefault();
     };
-    const okBtn = h('button', { type: 'button', class: `btn ${danger ? 'danger' : 'primary'}`, onclick: () => close(true) }, okLabel);
-    const overlay = h('div', { class: 'dialog-backdrop', onclick: (e) => { if (e.target === overlay) close(false); } },
-      h('div', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': message },
-        h('p', { class: 'dialog-text', text: message }),
-        h('div', { class: 'dialog-actions' },
-          h('button', { type: 'button', class: 'btn ghost', onclick: () => close(false) }, cancelLabel),
+    const okBtn = h('button', {
+      type: 'button',
+      class: `btn${danger ? ' destructive filled' : ''}`,
+      onclick: () => close(true),
+    }, okLabel);
+    const overlay = h('div', { class: 'sheet-backdrop', onclick: (e) => { if (e.target === overlay) close(false); } },
+      h('div', { class: 'sheet', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': message },
+        h('p', { class: 'sheet-message t-callout', text: message }),
+        h('div', { class: 'sheet-actions' },
           okBtn,
+          h('button', { type: 'button', class: 'btn plain', onclick: () => close(false) }, cancelLabel),
         ),
       ),
     );
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('routechange', onRoute);
     document.body.append(overlay);
+    // Dois quadros: o overlay precisa estar no DOM sem a classe .open para a transição de entrada rodar.
+    requestAnimationFrame(() => overlay.classList.add('open'));
     okBtn.focus();
   });
 }
