@@ -82,7 +82,7 @@ const ENTRY_LINKS = [
 
 export function render(container, params, ctx) {
   container.append(
-    h('section', { class: 'cover' },
+    h('section', { class: 'cover', attrs: { 'data-hero': 'banner' } },
       h('div', { class: 'cover-text' },
         h('h1', { class: 'display cover-title', text: 'Fibo' }),
         h('p', { class: 'cover-lede', text: 'Cálculo mental rápido com o Fibo, o coelho de Fibonacci. Uma conta por vez, cada vez mais rápido.' }),
