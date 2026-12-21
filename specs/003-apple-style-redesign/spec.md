@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Superseded by 004-fluid-identity (virou clone do design system iOS; a 004 mantém a fluidez e cria identidade própria)
 
 **Input**: User description: "inicie uma feature para tirar o ai slop do site. pode fazer algo moderno e fluido como os fronts da apple"
 
