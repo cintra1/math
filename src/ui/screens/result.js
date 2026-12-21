@@ -8,6 +8,7 @@ import { OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
 import { shareText } from '../../core/share.js';
 import { showToast } from '../toast.js';
 import { odometer, burstDigits } from '../motion.js';
+import { mascot, poseForResult } from '../mascot.js';
 
 const MAX_NAME = 16;
 const TIMEOUT_MARK = '\u23F1'; // valor de resposta que o motor grava quando o tempo da questão acaba
@@ -134,6 +135,7 @@ export function render(container, params, ctx) {
 
   // Cartão escuro que nasce da Ilha (mesmo nome de transição: morph).
   const hero = h('section', { class: `result-hero${last.isNew ? ' is-record' : ''}`, 'aria-label': 'Resultado da partida' },
+    mascot(poseForResult(result, { isNew: last.isNew }), { size: 140, className: 'result-fibo' }),
     h('p', { class: 'micro result-caption', text: caption }),
     headline,
     h('div', { class: 'result-big' },

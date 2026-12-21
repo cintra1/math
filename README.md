@@ -1,4 +1,4 @@
-# Math Sprint 🧮⚡
+# Fibo 🐇
 
 Jogo web para treinar **raciocínio matemático rápido**: soma, subtração, multiplicação, divisão,
 potências/raízes e logaritmos — com modos para bater recorde (ranking) e modos educativos que
@@ -60,7 +60,7 @@ Publicado em **https://cintra1.github.io/math/** (quando o GitHub Pages estiver 
 
 ## Instalar no celular
 
-O Math Sprint é um PWA: abra o site no navegador do celular e escolha **Adicionar à tela inicial**.
+O Fibo é um PWA: abra o site no navegador do celular e escolha **Adicionar à tela inicial**.
 Depois de visitado uma vez, ele funciona **offline**.
 
 ## Desenvolvimento

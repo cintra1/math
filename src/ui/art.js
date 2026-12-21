@@ -246,7 +246,6 @@ export function operationGlyph(op) {
 }
 
 // Marca do app: "×" em brasa com três traços de velocidade à esquerda. Geometria em viewBox 0 0 100 100.
-// O mesmo desenho está em icons/icon.svg (escala 5,12 e centrado em 512).
 export function appMark(size = 32) {
   const svg = el('svg', {
     viewBox: '0 0 100 100',

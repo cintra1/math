@@ -1,6 +1,6 @@
 {
-  "name": "Math Sprint — Cálculo Mental Rápido",
-  "short_name": "Math Sprint",
+  "name": "Fibo — Cálculo Mental Rápido",
+  "short_name": "Fibo",
   "description": "Treine cálculo mental rápido: soma, subtração, multiplicação, divisão, potências, raízes e logaritmos.",
   "lang": "pt-BR",
   "start_url": "./",

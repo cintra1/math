@@ -32,8 +32,9 @@ function expectedPrecache() {
     .map(toRel)
     .filter((p) => p.endsWith('.js'));
   const icons = walk(join(ROOT, 'icons')).map(toRel);
+  const images = walk(join(ROOT, 'img')).map(toRel);
   const fonts = fontFiles();
-  return ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', ...fonts, ...jsUnderSrc, ...icons];
+  return ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', ...fonts, ...jsUnderSrc, ...icons, ...images];
 }
 
 // Fontes embarcadas (fonts/*.woff2): todas precisam estar no PRECACHE para funcionar offline.
@@ -79,8 +80,8 @@ test('todas as entradas do PRECACHE existem como arquivo', () => {
 
 test('manifest.webmanifest é JSON válido com os campos do PWA', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
-  assert.equal(manifest.name, 'Math Sprint — Cálculo Mental Rápido');
-  assert.equal(manifest.short_name, 'Math Sprint');
+  assert.equal(manifest.name, 'Fibo — Cálculo Mental Rápido');
+  assert.equal(manifest.short_name, 'Fibo');
   assert.equal(manifest.lang, 'pt-BR');
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');

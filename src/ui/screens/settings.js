@@ -140,7 +140,7 @@ export function render(container, params, ctx) {
         ),
       ),
       h('div', { class: 'p2-footer' },
-        h('span', { class: 't-footnote', text: 'Math Sprint' }),
+        h('span', { class: 't-footnote', text: 'Fibo' }),
         h('span', { class: 't-caption', text: 'Funciona offline' }),
       ),
     );

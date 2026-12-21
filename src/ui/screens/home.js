@@ -1,5 +1,6 @@
 // Capa da home: título em display, frase curta, Ilha do Desafio Diário, carrossel de modos com grafismos
 // e links para as outras telas (contracts/identity.md §7). Sem listas agrupadas.
+import { mascot } from '../mascot.js';
 import { h, formatSeconds } from '../dom.js';
 import { icon } from '../icons.js';
 import { modeArt } from '../art.js';
@@ -82,12 +83,15 @@ const ENTRY_LINKS = [
 export function render(container, params, ctx) {
   container.append(
     h('section', { class: 'cover' },
-      h('h1', { class: 'display cover-title', text: 'Math Sprint' }),
-      h('p', { class: 'cover-lede', text: 'Treine o raciocínio matemático rápido, uma conta por vez.' }),
-      h('div', { class: 'cover-actions' },
-        h('a', { class: 'pill-btn', href: '#/play', text: 'Jogar' }),
-        h('a', { class: 'pill-btn ghost', href: '#/learn', text: 'Aprender' }),
+      h('div', { class: 'cover-text' },
+        h('h1', { class: 'display cover-title', text: 'Fibo' }),
+        h('p', { class: 'cover-lede', text: 'Cálculo mental rápido com o Fibo, o coelho de Fibonacci. Uma conta por vez, cada vez mais rápido.' }),
+        h('div', { class: 'cover-actions' },
+          h('a', { class: 'pill-btn', href: '#/play', text: 'Jogar' }),
+          h('a', { class: 'pill-btn ghost', href: '#/learn', text: 'Aprender' }),
+        ),
       ),
+      h('div', { class: 'cover-fibo' }, mascot('idle', { size: 280 })),
     ),
     dailyCard(ctx),
     carouselBlock(),

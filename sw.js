@@ -1,4 +1,4 @@
-// Service worker do Math Sprint. Ver specs/002-production-site/contracts/production.md (PWA).
+// Service worker do Fibo. Ver specs/002-production-site/contracts/production.md (PWA).
 // CI substitui a versão pela SHA do commit (ver .github/workflows/deploy.yml).
 const VERSION = 'dev';
 const CACHE = 'mathsprint-' + VERSION;
@@ -13,7 +13,10 @@ const PRECACHE = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
-  'icons/icon.svg',
+  'img/fibo/cheer.webp',
+  'img/fibo/happy.webp',
+  'img/fibo/idle.webp',
+  'img/fibo/sad.webp',
   'index.html',
   'manifest.webmanifest',
   'src/core/format.js',
@@ -47,6 +50,7 @@ const PRECACHE = [
   'src/ui/icons.js',
   'src/ui/island.js',
   'src/ui/keypad.js',
+  'src/ui/mascot.js',
   'src/ui/motion.js',
   'src/ui/pwa.js',
   'src/ui/screens/game.js',
