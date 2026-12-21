@@ -128,7 +128,7 @@ function playTraining(container, { op, diff }, ctx) {
     const el = answerEl();
     if (!el) return;
     const empty = !buffer && !pending;
-    el.className = ['answer', empty ? 'empty-hint' : null, extraClass].filter(Boolean).join(' ');
+    el.className = ['answer', empty ? 'is-hint' : null, extraClass].filter(Boolean).join(' ');
     el.textContent = buffer || 'sua resposta';
   }
 

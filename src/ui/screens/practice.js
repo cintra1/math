@@ -84,7 +84,7 @@ export function render(container, params, ctx) {
   function drawAnswer(extraClass = null) {
     const { answerEl } = view;
     const empty = !buffer && status === 'playing';
-    answerEl.className = ['answer', empty ? 'empty-hint' : null, extraClass].filter(Boolean).join(' ');
+    answerEl.className = ['answer', empty ? 'is-hint' : null, extraClass].filter(Boolean).join(' ');
     answerEl.textContent = buffer || 'Sua resposta';
   }
 

@@ -175,7 +175,7 @@ export function render(container, params, ctx) {
 
   function renderAnswer() {
     if (!answerEl) return;
-    answerEl.classList.toggle('empty-hint', buffer === '');
+    answerEl.classList.toggle('is-hint', buffer === '');
     answerEl.textContent = buffer === '' ? 'Sua resposta' : buffer;
   }
 

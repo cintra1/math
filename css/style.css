@@ -1812,3 +1812,27 @@ html:has(.play) body {
   .cover[data-hero="banner"] .cover-text { padding-bottom: 0; }
   .cover[data-hero="banner"] .cover-title { font-size: 64px; }
 }
+
+/* Resposta e questão com altura fixa: nada se mexe na contagem, ao começar ou ao digitar.
+   (A resposta usava .empty-hint, que tem padding de 24px: ao digitar o campo encolhia.) */
+.answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.1em;
+  min-height: 0;
+  white-space: nowrap;
+}
+.answer.is-hint { color: var(--ink-3); }
+.answer.is-hint {
+  font-size: clamp(18px, 4.6vw, 24px);
+  height: calc(clamp(40px, 9vw, 64px) * 1.1);
+  letter-spacing: -0.01em;
+}
+.play .question {
+  font-size: min(clamp(64px, 18vw, 128px), 12svh);
+  min-height: 1.14em;
+}
+.play .game-area > .keypad { flex-shrink: 0; }
+/* Contagem: a Ilha grande fica no lugar da questão, não em cima do teclado. */
+.play .island--hero { top: 32svh; }
