@@ -1,5 +1,5 @@
 // Tela de partida: contagem regressiva, HUD, entrada pelo teclado físico ou na tela, loop de tempo.
-import { h, header, formatMs, formatSeconds, clear } from '../dom.js';
+import { h, header, formatMs, formatSeconds, clear, confirmDialog } from '../dom.js';
 import { createKeypad } from '../keypad.js';
 import { createGame, getMode } from '../../core/modes.js';
 import { checkAnswer, OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
@@ -103,9 +103,17 @@ export function render(container, params, ctx) {
   let pulseTimer = 0;
   let countdownIdx = 0;
 
+  async function askExit(target) {
+    if (await confirmDialog('Sair da partida? O progresso desta partida será perdido.', { okLabel: 'Sair', cancelLabel: 'Continuar jogando' })) {
+      ctx.navigate(target);
+    }
+  }
+
   const back = header(mode.name, { back: '#/play' });
   back.querySelector('.back').addEventListener('click', (e) => {
-    if (phase === 'running' && !confirm('Sair da partida?')) e.preventDefault();
+    if (phase !== 'running') return;
+    e.preventDefault();
+    askExit('#/play');
   });
 
   const hud = buildHud(mode);
@@ -268,7 +276,8 @@ export function render(container, params, ctx) {
 
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (phase === 'countdown' || phase === 'done' || confirm('Sair da partida?')) ctx.navigate('#/');
+      if (phase === 'countdown' || phase === 'done') ctx.navigate('#/');
+      else askExit('#/');
       return;
     }
 

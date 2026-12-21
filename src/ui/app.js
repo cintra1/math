@@ -31,6 +31,7 @@ const app = document.getElementById('app');
 
 const ctx = {
   navigate,
+  replaceRoute,
   storage,
   leaderboard: createLeaderboard(storage),
   progress: createProgress(storage),
@@ -96,14 +97,28 @@ function normalizeHash(hash) {
   return hash.startsWith('#') ? hash : '#' + hash;
 }
 
+// A rota atual fica em memória (não em location.hash): a página roda dentro de um iframe
+// cujo hosting só repassa hashes simples. Links '#/...' são interceptados abaixo.
+let current = location.hash.startsWith('#/') ? location.hash : '#/';
+
 function navigate(hash) {
-  const target = normalizeHash(hash);
-  if (location.hash === target) {
-    route();
-  } else {
-    location.hash = target;
-  }
+  current = normalizeHash(hash);
+  window.dispatchEvent(new Event('routechange'));
+  route();
 }
+
+// Atualiza a rota sem redesenhar a tela (ex.: filtros do ranking).
+function replaceRoute(hash) {
+  current = normalizeHash(hash);
+}
+
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  e.preventDefault();
+  navigate(a.getAttribute('href'));
+});
 
 function renderStorageBanner() {
   if (storage.available) return;
@@ -145,12 +160,12 @@ function route() {
   clear(app);
   window.scrollTo(0, 0);
 
-  const hash = location.hash || '#/';
+  const hash = current;
   let match = resolve(hash);
 
   if (!match) {
     // Rota desconhecida: volta ao início sem deixar a tela vazia.
-    history.replaceState(null, '', '#/');
+    current = '#/';
     match = resolve('#/');
   }
 
@@ -165,7 +180,6 @@ function route() {
   }
 }
 
-window.addEventListener('hashchange', route);
 
 renderStorageBanner();
 route();

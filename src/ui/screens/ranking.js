@@ -58,7 +58,7 @@ export function render(container, params, ctx) {
     const query = isDaily()
       ? new URLSearchParams({ mode: state.mode })
       : new URLSearchParams({ mode: state.mode, op: state.op, diff: state.diff });
-    history.replaceState(null, '', `#/ranking?${query.toString()}`);
+    ctx.replaceRoute(`#/ranking?${query.toString()}`);
   }
 
   function changed() {

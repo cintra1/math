@@ -1,5 +1,5 @@
 // Estatísticas por operação: respondidas, precisão, tempo médio e ponto fraco.
-import { h, header, formatSeconds } from '../dom.js';
+import { h, header, formatSeconds, confirmDialog } from '../dom.js';
 import { OPERATIONS } from '../../core/questions.js';
 import { lessonsByOperation } from '../../learn/index.js';
 
@@ -83,8 +83,8 @@ export function render(container, params, ctx) {
   }
 
   const resetBtn = h('button', { type: 'button', class: 'btn danger block' }, 'Zerar estatísticas');
-  resetBtn.addEventListener('click', () => {
-    const ok = window.confirm('Zerar todas as estatísticas e as estrelas das lições? Esta ação não pode ser desfeita.');
+  resetBtn.addEventListener('click', async () => {
+    const ok = await confirmDialog('Zerar todas as estatísticas e as estrelas das lições? Esta ação não pode ser desfeita.', { okLabel: 'Zerar', danger: true });
     if (!ok) return;
     ctx.progress.reset();
     ctx.navigate('#/stats');

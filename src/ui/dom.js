@@ -77,3 +77,39 @@ export function formatSeconds(ms) {
   const seconds = (Math.max(0, Number(ms) || 0) / 1000).toFixed(1).replace('.', ',');
   return `${seconds} s`;
 }
+
+// Diálogo de confirmação dentro da página (confirm() nativo é bloqueado em iframes com sandbox).
+// Enquanto aberto, captura o teclado: Enter confirma, Escape cancela, demais teclas são ignoradas.
+export function confirmDialog(message, { okLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const prevFocus = document.activeElement;
+    const onRoute = () => close(false); // ex.: a partida terminou enquanto o diálogo estava aberto
+    const close = (value) => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('routechange', onRoute);
+      overlay.remove();
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+      resolve(value);
+    };
+    const onKey = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); close(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); close(true); }
+      else if (e.key !== 'Tab') e.preventDefault();
+    };
+    const okBtn = h('button', { type: 'button', class: `btn ${danger ? 'danger' : 'primary'}`, onclick: () => close(true) }, okLabel);
+    const overlay = h('div', { class: 'dialog-backdrop', onclick: (e) => { if (e.target === overlay) close(false); } },
+      h('div', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': message },
+        h('p', { class: 'dialog-text', text: message }),
+        h('div', { class: 'dialog-actions' },
+          h('button', { type: 'button', class: 'btn ghost', onclick: () => close(false) }, cancelLabel),
+          okBtn,
+        ),
+      ),
+    );
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('routechange', onRoute);
+    document.body.append(overlay);
+    okBtn.focus();
+  });
+}
