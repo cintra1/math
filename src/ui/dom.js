@@ -53,26 +53,23 @@ export function clear(el) {
   return el;
 }
 
-// Barra de navegação + Large Title (contrato design-system §4). Retorna um DocumentFragment.
-// back: href do botão voltar (default '#/'); null → sem botão (home). backLabel: texto do botão ('Início', 'Aprender'…).
-// large: mostra o título grande abaixo da barra; sem ele, o título fica sempre visível na barra (classe .plain).
-// trailing: nó(s) à direita (ex.: botão de ação).
+// Cabeçalho de tela (contracts/identity.md §7): botão voltar circular + título h1 (blur-in via view transition).
+// back: href do botão (default '#/'); null → sem botão (capa). backLabel: rótulo acessível ('Início', 'Aprender'…).
+// large: true → h1 grande (.h1); false → h1 compacto (.h1.is-compact), para telas de prática.
+// trailing: nó(s) à direita da linha do botão (ex.: botão de ação). view-transition-name: screen-title vem do CSS.
 export function header(title, { back = '#/', backLabel = 'Voltar', large = true, trailing = null } = {}) {
   const frag = document.createDocumentFragment();
-  const nav = h('nav', { class: `navbar${large ? '' : ' plain'}`, 'aria-label': 'Navegação' },
-    back === null
-      ? h('span', { class: 'nav-side', 'aria-hidden': 'true' })
-      : h('a', { class: 'nav-back', href: back },
-          icon('chevron-left', { size: 22 }),
-          h('span', { class: 'nav-back-label', text: backLabel }),
-        ),
-    h('span', { class: 'nav-title', text: title }),
-    trailing
-      ? h('span', { class: 'nav-trailing' }, trailing)
-      : h('span', { class: 'nav-side', 'aria-hidden': 'true' }),
-  );
-  frag.append(nav);
-  if (large) frag.append(h('h1', { class: 't-large large-title' }, title));
+  if (back !== null || trailing) {
+    frag.append(h('div', { class: 'top-row' },
+      back === null
+        ? h('span', { class: 'top-spacer', 'aria-hidden': 'true' })
+        : h('a', { class: 'back-btn press', href: back, 'aria-label': backLabel || 'Voltar' },
+            icon('chevron-left', { size: 20 }),
+          ),
+      trailing ? h('div', { class: 'top-trailing' }, trailing) : null,
+    ));
+  }
+  frag.append(h('h1', { class: `h1${large ? '' : ' is-compact'}` }, title));
   return frag;
 }
 

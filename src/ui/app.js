@@ -5,6 +5,7 @@ import { createProgress } from '../core/progress.js';
 import { createSettings } from '../core/settings.js';
 import { createFeedback } from './feedback.js';
 import { h, clear } from './dom.js';
+import { reveal } from './motion.js';
 import * as home from './screens/home.js';
 import * as setup from './screens/setup.js';
 import * as game from './screens/game.js';
@@ -52,7 +53,7 @@ let cleanup = null;
 
 // --- Tema (claro/escuro/automático) ---------------------------------------------------------
 // settings.appearance: 'auto' remove data-theme (segue prefers-color-scheme); 'light'/'dark' forçam.
-const THEME_COLORS = Object.freeze({ light: '#f2f2f7', dark: '#000000' });
+const THEME_COLORS = Object.freeze({ light: '#f4efe6', dark: '#120d0a' });
 const darkQuery = globalThis.matchMedia ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
 
 // Ponto único de tema: atributo no <html> e <meta name="theme-color"> (a versão com media é removida).
@@ -80,25 +81,6 @@ function setThemeColor(color) {
 
 darkQuery?.addEventListener?.('change', () => applyTheme());
 applyTheme();
-
-// --- Large Title: a barra mostra o título quando o grande sai da tela -----------------------
-let navObserver = null;
-
-function stopNavObserver() {
-  if (navObserver) navObserver.disconnect();
-  navObserver = null;
-}
-
-function watchLargeTitle(container) {
-  const title = container.querySelector('.large-title');
-  const bar = container.querySelector('.navbar');
-  if (!title || !bar || !('IntersectionObserver' in window)) return;
-  // rootMargin de 44 px: o título conta como "saído" quando passa por baixo da barra fixa.
-  navObserver = new IntersectionObserver(([entry]) => {
-    bar.classList.toggle('scrolled', !entry.isIntersecting);
-  }, { rootMargin: '-44px 0px 0px 0px', threshold: 0 });
-  navObserver.observe(title);
-}
 
 // '#/game?mode=sprint' → { path: ['game'], query: { mode: 'sprint' } }
 function parseHash(hash) {
@@ -268,7 +250,6 @@ function runCleanup() {
 
 // Troca de tela. Com View Transitions (e sem movimento reduzido), a pintura roda dentro de startViewTransition.
 function route() {
-  stopNavObserver();
   runCleanup();
   guard = null; // a guarda é de uma tela só
   const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -305,7 +286,8 @@ function paint() {
   } catch (error) {
     showError(container, error);
   }
-  watchLargeTitle(container);
+  // Entrada da tela (blur-in escalonado); roda dentro da view transition quando há uma.
+  reveal(container);
 }
 
 

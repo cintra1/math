@@ -1,6 +1,7 @@
 // Teclado numérico na tela, no estilo do discador do iPhone. Retorna um elemento; não gerencia foco (teclas tabindex -1).
 // Grade 3×4: 1–9 / [−|,|vazio] 0 [apagar]. Com decimal e negativo ativos, ',' vai ao lado do OK.
 // Tamanhos de tecla acompanham a altura da tela (clamp com dvh), para caber sem rolagem.
+// Teclas levam .press (encolhem ao toque); OK é .btn.brand.key-ok (CTA de marca).
 import { h } from './dom.js';
 import { icon } from './icons.js';
 
@@ -13,7 +14,7 @@ export function createKeypad({ onKey, allowNegative = true, allowDecimal = false
   const key = (label, value, extra = {}) => {
     const button = h('button', {
       type: 'button',
-      class: `key${extra.class ? ' ' + extra.class : ''}`,
+      class: `key press${extra.class ? ' ' + extra.class : ''}`,
       tabindex: '-1',
       'aria-label': extra.aria || undefined,
     }, extra.content ?? label);
@@ -54,7 +55,7 @@ export function createKeypad({ onKey, allowNegative = true, allowDecimal = false
 
   const ok = h('button', {
     type: 'button',
-    class: 'btn key-ok',
+    class: 'btn brand key-ok press',
     tabindex: '-1',
     'aria-label': 'confirmar resposta',
     text: 'OK',

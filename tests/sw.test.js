@@ -32,7 +32,16 @@ function expectedPrecache() {
     .map(toRel)
     .filter((p) => p.endsWith('.js'));
   const icons = walk(join(ROOT, 'icons')).map(toRel);
-  return ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', ...jsUnderSrc, ...icons];
+  const fonts = fontFiles();
+  return ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', ...fonts, ...jsUnderSrc, ...icons];
+}
+
+// Fontes embarcadas (fonts/*.woff2): todas precisam estar no PRECACHE para funcionar offline.
+function fontFiles() {
+  return readdirSync(join(ROOT, 'fonts'))
+    .filter((name) => name.endsWith('.woff2'))
+    .map((name) => `fonts/${name}`)
+    .sort();
 }
 
 function pngSize(path) {
@@ -54,6 +63,13 @@ test('PRECACHE contém exatamente os arquivos do site', () => {
   assert.deepEqual(extraInList, [], 'entradas do PRECACHE que não existem em disco');
 });
 
+test('todas as fontes fonts/*.woff2 estão no PRECACHE', () => {
+  const list = precacheList();
+  const fonts = fontFiles();
+  assert.ok(fonts.length >= 2, 'fontes Geist embarcadas');
+  for (const font of fonts) assert.ok(list.includes(font), `fonte fora do PRECACHE: ${font}`);
+});
+
 test('todas as entradas do PRECACHE existem como arquivo', () => {
   for (const p of precacheList()) {
     if (p === './') continue;
@@ -69,8 +85,8 @@ test('manifest.webmanifest é JSON válido com os campos do PWA', () => {
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.background_color, '#f2f2f7');
-  assert.equal(manifest.theme_color, '#f2f2f7');
+  assert.equal(manifest.background_color, '#120d0a');
+  assert.equal(manifest.theme_color, '#120d0a');
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3, 'ícones 192, 512 e maskable');
 });
 

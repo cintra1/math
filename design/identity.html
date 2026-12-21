@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Math Sprint — Catálogo da identidade fluida</title>
+  <link rel="preload" href="../fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* Layout só do catálogo; os componentes vêm de css/style.css. */
+    .catalog { display: flex; flex-direction: column; gap: 64px; padding-bottom: 80px; }
+    .catalog section { display: flex; flex-direction: column; gap: 18px; }
+    .catalog .sec-title { font: 300 clamp(28px, 4vw, 40px)/1.05 var(--font); letter-spacing: -0.04em; }
+    .catalog .sec-note { font-size: 14px; color: var(--ink-3); max-width: 64ch; }
+    .catalog .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .catalog .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .catalog .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .catalog .swatch { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--hairline); border-radius: var(--r); background: var(--surface); }
+    .catalog .chip { height: 56px; border-radius: 12px; border: 1px solid var(--hairline); }
+    .catalog code { font: 400 12px/1.3 var(--font-mono); color: var(--ink-2); }
+    .catalog .stage { position: relative; min-height: 260px; border: 1px dashed var(--hairline); border-radius: var(--r-xl); padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 18px; overflow: hidden; }
+    .catalog .carousel > .card { min-height: 430px; }
+    .catalog .demo-keypad { width: min(100%, 340px); }
+    .catalog .bars { display: grid; gap: 12px; }
+    .catalog .bars .bar { width: 100%; }
+    .catalog .island-stage { min-height: 300px; justify-content: flex-start; }
+    .catalog .island-stage .island { margin-top: 8px; }
+    .catalog .hero-island { position: relative; width: 100%; height: 150px; }
+    .catalog .list { width: 100%; max-width: 520px; }
+    .catalog .fake-screen { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 420px; }
+    .catalog .pill-off { opacity: 0.45; }
+  </style>
+</head>
+<body>
+  <main class="screen catalog" id="catalog">
+    <header class="top-row">
+      <span class="app-mark-wrap" id="mark"></span>
+      <div class="row">
+        <button type="button" class="pill-btn ghost small" id="theme-toggle" aria-live="polite">Tema: automático</button>
+      </div>
+    </header>
+
+    <section>
+      <h1 class="h1">Identidade fluida</h1>
+      <p class="sec-note">Catálogo vivo dos tokens, da tipografia e dos componentes da feature 004. Abra no escuro (padrão de marca) e no claro (papel quente). Nada aqui usa azul-sistema, cinza do iOS ou emoji.</p>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Cor</h2>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Tipografia</h2>
+      <p class="display">Math Sprint</p>
+      <p class="h1">Cálculo mental rápido</p>
+      <p class="h2">Treine o raciocínio com velocidade</p>
+      <p class="h3">Desafio diário de cinco contas</p>
+      <p>Corpo de texto em Geist 400, com entrelinha de 1,5 para leitura confortável em telas pequenas e grandes.</p>
+      <p class="small muted">Texto pequeno, 14 px, para legendas e notas de rodapé.</p>
+      <p class="micro">Rótulo em caixa normal</p>
+      <p class="question">7 × 8</p>
+      <p class="answer">56</p>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Botões e pressão</h2>
+      <p class="sec-note">Botões encolhem ao toque (.press) e voltam com mola.</p>
+      <div class="row">
+        <button type="button" class="pill-btn press">Jogar</button>
+        <button type="button" class="pill-btn brand press">Começar</button>
+        <button type="button" class="pill-btn ghost press">Aprender</button>
+        <button type="button" class="pill-btn ghost small press">Pequeno</button>
+        <button type="button" class="btn plain">Cancelar</button>
+        <button type="button" class="btn destructive filled">Apagar</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Cartões</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="h3">Cartão</h3>
+          <p class="card-desc">Superfície translúcida, borda de 1 px e raio de 24 px.</p>
+        </div>
+        <button type="button" class="card selectable" aria-pressed="true" id="sel-card">
+          <span class="card-title">Selecionável</span>
+          <span class="card-desc">Toque para alternar. Selecionado acende com a cor de marca.</span>
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Modos (carrossel com grafismos)</h2>
+      <p class="sec-note">Cada modo tem um grafismo gerado por art.js, com dígitos e símbolos em Geist 300.</p>
+      <div class="carousel-wrap">
+        <div class="carousel" id="modes"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Pílulas, segmentado e controle de 3 posições</h2>
+      <div class="pills" id="op-pills">
+        <button type="button" class="pill" aria-pressed="true">Soma</button>
+        <button type="button" class="pill" aria-pressed="false">Subtração</button>
+        <button type="button" class="pill" aria-pressed="false">Multiplicação</button>
+        <button type="button" class="pill" aria-pressed="false">Potências</button>
+        <button type="button" class="pill" aria-pressed="false">Logaritmos</button>
+      </div>
+      <div class="segmented" role="group" aria-label="Aparência demo">
+        <button type="button" aria-pressed="false">Automático</button>
+        <button type="button" aria-pressed="true">Claro</button>
+        <button type="button" aria-pressed="false">Escuro</button>
+      </div>
+      <div class="slider3" id="slider3" style="--idx: 1" role="group" aria-label="Dificuldade">
+        <button type="button" aria-pressed="false" data-i="0">Fácil</button>
+        <button type="button" aria-pressed="true" data-i="1">Médio</button>
+        <button type="button" aria-pressed="false" data-i="2">Difícil</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Teclado e verdadeiro ou falso</h2>
+      <div class="stage" id="keypad-stage">
+        <p class="answer" id="keypad-answer"></p>
+        <div id="keypad-slot" class="demo-keypad"></div>
+      </div>
+      <div class="tf-buttons">
+        <button type="button" class="tf"><span class="tf-label">Verdadeiro</span></button>
+        <button type="button" class="tf"><span class="tf-label">Falso</span></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Pódio e ranking</h2>
+      <div class="podium">
+        <div class="podium-place" data-rank="2"><span class="micro">Ana</span><span class="metric-value small">38 s</span></div>
+        <div class="podium-place" data-rank="1"><span class="micro">Beto</span><span class="metric-value small">31 s</span></div>
+        <div class="podium-place" data-rank="3"><span class="micro">Caio</span><span class="metric-value small">44 s</span></div>
+      </div>
+      <ol class="rank-list list" style="max-width: 520px">
+        <li><span class="rank-pos">4</span><span class="cell-title">Dani</span><span class="metric-label">52 s</span></li>
+        <li><span class="rank-pos">5</span><span class="cell-title">Eli</span><span class="metric-label">58 s</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Métricas, barras e odômetro</h2>
+      <div class="metrics">
+        <div class="metric primary"><span class="metric-value" id="odo">0</span><span class="metric-label">Pontos</span></div>
+        <div class="metric"><span class="metric-value">42</span><span class="metric-label">Acertos</span></div>
+        <div class="metric"><span class="metric-value">87%</span><span class="metric-label">Precisão</span></div>
+      </div>
+      <div class="row">
+        <button type="button" class="pill-btn brand press" id="odo-go">Contar pontos</button>
+        <button type="button" class="pill-btn ghost press" id="burst-go">Recorde (partículas)</button>
+      </div>
+      <div class="bars" id="bars">
+        <div class="bar"><span style="width: 82%"></span></div>
+        <div class="bar"><span style="width: 46%"></span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Passos e dica</h2>
+      <ol class="steps">
+        <li>Some as dezenas: 40 + 30 = 70.</li>
+        <li>Some as unidades: 7 + 8 = 15.</li>
+        <li>Junte: 70 + 15 = 85.</li>
+      </ol>
+      <div class="callout">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 C8.4 2.8 6 5.5 6 8.6 C6 10.8 7.2 12.4 8.6 13.6 C9.3 14.2 9.5 14.9 9.5 15.5 V16 H14.5 V15.5 C14.5 14.9 14.7 14.2 15.4 13.6 C16.8 12.4 18 10.8 18 8.6 C18 5.5 15.6 2.8 12 2.8 Z"/><line x1="9.5" y1="19" x2="14.5" y2="19"/></svg>
+        </span>
+        <div>
+          <p class="callout-title">Dica</p>
+          <p class="small muted">Multiplicar por 5 é metade de multiplicar por 10.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Sheet, toast e cabeçalho</h2>
+      <div class="row">
+        <button type="button" class="pill-btn ghost press" id="sheet-go">Abrir sheet</button>
+        <button type="button" class="pill-btn ghost press" id="toast-go">Mostrar toast</button>
+      </div>
+      <div class="fake-screen">
+        <div class="top-row">
+          <a class="back-btn press" href="#" aria-label="Início">
+            <svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 L8 12 L14.5 18.5"/></svg>
+          </a>
+        </div>
+        <h1 class="h1 is-compact">Ranking</h1>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Ilha</h2>
+      <p class="sec-note">A Ilha é a pílula preta do jogo. Cada botão dispara um estado; repouso e transformações usam as molas da 004.</p>
+      <div class="stage island-stage" id="island-stage">
+        <div class="row" id="island-controls">
+          <button type="button" class="pill-btn ghost small press" data-act="idle">Repouso</button>
+          <button type="button" class="pill-btn brand small press" data-act="good">Acerto +30</button>
+          <button type="button" class="pill-btn ghost small press" data-act="bad">Erro</button>
+          <button type="button" class="pill-btn ghost small press" data-act="combo">Combo</button>
+          <button type="button" class="pill-btn ghost small press" data-act="countdown">Contagem 3-2-1</button>
+        </div>
+        <div id="island-host" style="width: 100%; display: flex; justify-content: center;"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">Lista de configurações</h2>
+      <div class="list">
+        <button type="button" class="cell"><span class="cell-text"><span class="cell-title">Aparência</span><span class="cell-subtitle">Automático, claro ou escuro</span></span><span class="cell-accessory">›</span></button>
+        <div class="cell"><span class="cell-text"><span class="cell-title">Sons</span></span><input type="checkbox" class="switch" checked aria-label="Sons"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { h } from '../src/ui/dom.js';
+    import { icon } from '../src/ui/icons.js';
+    import { modeArt, operationGlyph, appMark } from '../src/ui/art.js';
+    import { createIsland } from '../src/ui/island.js';
+    import { odometer, burstDigits, reveal } from '../src/ui/motion.js';
+    import { createKeypad } from '../src/ui/keypad.js';
+    import { showToast } from '../src/ui/toast.js';
+    import { confirmDialog } from '../src/ui/dom.js';
+    import { MODES } from '../src/core/modes.js';
+
+    const $ = (sel) => document.querySelector(sel);
+
+    // Marca
+    $('#mark').append(appMark(40));
+
+    // Tema: automático → claro → escuro (mesma lógica de data-theme do app).
+    const THEMES = ['auto', 'light', 'dark'];
+    const LABELS = { auto: 'Tema: automático', light: 'Tema: claro', dark: 'Tema: escuro' };
+    let themeIndex = 0;
+    $('#theme-toggle').addEventListener('click', () => {
+      themeIndex = (themeIndex + 1) % THEMES.length;
+      const mode = THEMES[themeIndex];
+      if (mode === 'auto') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = mode;
+      $('#theme-toggle').textContent = LABELS[mode];
+    });
+
+    // Tokens
+    const TOKENS = ['--bg', '--bg-glow', '--surface', '--surface-strong', '--hairline', '--ink', '--ink-2', '--ink-3',
+      '--brand', '--brand-ink', '--brand-soft', '--good', '--bad', '--gold', '--silver', '--bronze', '--island', '--island-ink'];
+    const swatches = $('#swatches');
+    for (const token of TOKENS) {
+      swatches.append(h('div', { class: 'swatch' },
+        h('div', { class: 'chip', style: `background: var(${token})` }),
+        h('code', { text: token }),
+      ));
+    }
+
+    // Modos
+    const carousel = $('#modes');
+    for (const mode of MODES) {
+      carousel.append(h('article', { class: 'card mode-card' },
+        modeArt(mode.id, { width: 280, height: 340 }),
+        h('div', {},
+          h('h3', { class: 'card-title', text: mode.name }),
+          h('p', { class: 'card-desc', text: mode.description }),
+        ),
+      ));
+    }
+    // Operações como glifos (usadas em Aprender).
+    carousel.append(h('article', { class: 'card mode-card' },
+      h('div', { class: 'row', style: 'font: 300 120px/1 var(--font); letter-spacing: -0.05em; color: var(--brand); justify-content: center; gap: 18px' },
+        ['add', 'sub', 'mul', 'div', 'pow', 'log'].map((op) => h('span', { text: operationGlyph(op) })),
+      ),
+      h('div', {}, h('h3', { class: 'card-title', text: 'Operações' }), h('p', { class: 'card-desc', text: 'Símbolos grandes para o grid de técnicas.' })),
+    ));
+
+    // Pílulas e segmentado: alternância simples.
+    $('#op-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      for (const p of $('#op-pills').children) p.setAttribute('aria-pressed', String(p === btn));
+    });
+    document.querySelector('.segmented').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      for (const b of btn.parentElement.children) b.setAttribute('aria-pressed', String(b === btn));
+    });
+    $('#slider3').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const i = Number(btn.dataset.i);
+      $('#slider3').style.setProperty('--idx', String(i));
+      for (const b of $('#slider3').children) b.setAttribute('aria-pressed', String(b === btn));
+    });
+
+    // Cartão selecionável
+    $('#sel-card').addEventListener('click', (e) => {
+      const el = e.currentTarget;
+      el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    });
+
+    // Teclado
+    const answer = $('#keypad-answer');
+    let value = '';
+    $('#keypad-slot').append(createKeypad({
+      allowNegative: true,
+      allowDecimal: true,
+      onKey: (key) => {
+        if (key === 'Backspace') value = value.slice(0, -1);
+        else if (key === 'Enter') value = '';
+        else value += key;
+        answer.textContent = value;
+      },
+    }));
+
+    // Odômetro e partículas
+    let odo = 0;
+    $('#odo-go').addEventListener('click', () => {
+      const next = odo + 1280;
+      odometer($('#odo'), odo, next, { duration: 900 });
+      odo = next;
+    });
+    $('#burst-go').addEventListener('click', (e) => burstDigits(e.currentTarget, { count: 30 }));
+
+    // Sheet e toast
+    $('#sheet-go').addEventListener('click', async () => {
+      const ok = await confirmDialog('Sair da partida? O progresso desta rodada será perdido.', { okLabel: 'Sair', cancelLabel: 'Continuar', danger: true });
+      showToast(ok ? 'Partida encerrada' : 'Seguindo jogando');
+    });
+    $('#toast-go').addEventListener('click', () => showToast('Copiado para a área de transferência'));
+
+    // Ilha: playground
+    const island = createIsland();
+    $('#island-host').append(island.el);
+    let countdownTimers = [];
+    const clearCountdown = () => { countdownTimers.forEach(clearTimeout); countdownTimers = []; };
+    const actions = {
+      idle: () => { clearCountdown(); island.setIdle({ left: '1:12', right: '340' }); },
+      good: () => { island.setIdle({ left: '1:12', right: '340' }); island.flash('+30', { tone: 'good' }); },
+      bad: () => { island.setIdle({ left: '1:12', right: '340' }); island.flash('−5', { tone: 'bad' }); },
+      combo: () => { island.setIdle({ left: '1:12', right: '340' }); island.expand([icon('flame', { size: 18 }), 'Combo ×1,5'], { tone: 'brand' }); },
+      countdown: () => {
+        clearCountdown();
+        ['3', '2', '1', 'Vai!'].forEach((n, i) => countdownTimers.push(setTimeout(() => island.countdown(n), i * 700)));
+      },
+    };
+    $('#island-controls').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (btn) actions[btn.dataset.act]();
+    });
+    island.setIdle({ left: '1:12', right: '340' });
+
+    // Revela conteúdo como nas telas (blur-in escalonado).
+    reveal(document.querySelector('#catalog'), { max: 6 });
+  </script>
+</body>
+</html>

@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" fill="#007aff"/>
-  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
-    <path d="M150 150 L362 362 M362 150 L150 362" fill="none" stroke="#ffffff" stroke-width="58" stroke-linecap="round"/>
+  <!-- Maskable: fundo cheio; a marca fica dentro da zona segura (80% central). -->
+  <rect width="512" height="512" fill="#120d0a"/>
+  <g transform="translate(256 256) scale(3.5) translate(-48.5 -50)" fill="none" stroke="#ff6a1a" stroke-linecap="round">
+    <path d="M12 36 H26" stroke-width="6" opacity="0.45"/>
+    <path d="M8 50 H28" stroke-width="6" opacity="0.8"/>
+    <path d="M12 64 H26" stroke-width="6" opacity="0.45"/>
+    <path d="M42 28 L86 72 M86 28 L42 72" stroke-width="12"/>
   </g>
 </svg>
