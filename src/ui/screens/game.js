@@ -1,6 +1,7 @@
 // Tela de partida: contagem regressiva, HUD, entrada pelo teclado físico ou na tela, loop de tempo.
-import { h, header, formatMs, formatSeconds, clear, confirmDialog } from '../dom.js';
+import { h, header, formatMs, formatSeconds, clear, confirmDialog, isTouchDevice } from '../dom.js';
 import { createKeypad } from '../keypad.js';
+import { shouldShowKeypad } from '../../core/settings.js';
 import { createGame, getMode } from '../../core/modes.js';
 import { checkAnswer, OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
 import { comboMultiplier } from '../../core/scoring.js';
@@ -103,18 +104,13 @@ export function render(container, params, ctx) {
   let pulseTimer = 0;
   let countdownIdx = 0;
 
-  async function askExit(target) {
-    if (await confirmDialog('Sair da partida? O progresso desta partida será perdido.', { okLabel: 'Sair', cancelLabel: 'Continuar jogando' })) {
-      ctx.navigate(target);
-    }
-  }
+  // Durante a partida, qualquer saída (voltar do navegador, ‹, Esc) passa por esta confirmação.
+  const leaveGuard = () => confirmDialog('Sair da partida? O progresso desta partida será perdido.', {
+    okLabel: 'Sair',
+    cancelLabel: 'Continuar jogando',
+  });
 
   const back = header(mode.name, { back: '#/play' });
-  back.querySelector('.back').addEventListener('click', (e) => {
-    if (phase !== 'running') return;
-    e.preventDefault();
-    askExit('#/play');
-  });
 
   const hud = buildHud(mode);
   const fill = h('span');
@@ -124,7 +120,8 @@ export function render(container, params, ctx) {
 
   const questionEl = h('div', { class: 'question', attrs: { 'aria-live': 'polite' } });
   const answerEl = isTF ? null : h('div', { class: 'answer' });
-  const keypad = isTF ? null : createKeypad({ onKey: (key) => input(key) });
+  const showKeypad = !isTF && shouldShowKeypad(ctx.settings.get(), isTouchDevice());
+  const keypad = showKeypad ? createKeypad({ onKey: (key) => input(key) }) : null;
 
   const tfButton = (label, hint, cls, value) => {
     const btn = h('button', { type: 'button', class: cls, tabindex: '-1' },
@@ -220,7 +217,9 @@ export function render(container, params, ctx) {
       }
     }
     ctx.lastResult = { result, mode };
-    ctx.navigate('#/result');
+    ctx.feedback.finish();
+    ctx.setLeaveGuard(null);
+    ctx.navigate('#/result', { replace: true });
   }
 
   function settle(res) {
@@ -228,6 +227,8 @@ export function render(container, params, ctx) {
       finish();
       return;
     }
+    if (res.correct) ctx.feedback.correct();
+    else ctx.feedback.wrong();
     pulse(res.correct ? 'flash-ok' : 'shake');
     refresh();
   }
@@ -276,8 +277,7 @@ export function render(container, params, ctx) {
 
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (phase === 'countdown' || phase === 'done') ctx.navigate('#/');
-      else askExit('#/');
+      ctx.navigate('#/'); // na partida em andamento, a guarda de saída pergunta antes
       return;
     }
 
@@ -320,7 +320,10 @@ export function render(container, params, ctx) {
       finish();
       return;
     }
-    if (t.questionTimedOut) pulse('shake');
+    if (t.questionTimedOut) {
+      ctx.feedback.wrong();
+      pulse('shake');
+    }
     refresh(now);
   }
 
@@ -328,6 +331,7 @@ export function render(container, params, ctx) {
     if (phase !== 'countdown') return;
     clearTimeout(timer);
     phase = 'running';
+    ctx.setLeaveGuard(leaveGuard);
     game = createGame({ modeId: mode.id, operation, difficulty, now: Date.now() });
     refresh();
     raf = requestAnimationFrame(frame);

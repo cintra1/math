@@ -3,6 +3,9 @@ import { h, header, formatMs, formatSeconds } from '../dom.js';
 import { getMode } from '../../core/modes.js';
 import { leaderboardKey } from '../../core/leaderboard.js';
 import { formatNumber } from '../../core/format.js';
+import { OPERATIONS, DIFFICULTIES } from '../../core/questions.js';
+import { shareText } from '../../core/share.js';
+import { showToast } from '../toast.js';
 
 const MAX_NAME = 16;
 
@@ -31,6 +34,51 @@ function stat(value, label) {
 function rankingHash(result) {
   if (result.modeId === 'daily') return '#/ranking?mode=daily';
   return `#/ranking?mode=${result.modeId}&op=${result.operation}&diff=${result.difficulty}`;
+}
+
+function labelsOf(result) {
+  return {
+    operation: OPERATIONS.find((o) => o.id === result.operation)?.label ?? String(result.operation),
+    difficulty: DIFFICULTIES.find((d) => d.id === result.difficulty)?.label ?? String(result.difficulty),
+  };
+}
+
+// Compartilhar: nativo (se houver) → área de transferência + toast → textarea selecionada.
+async function shareResult(text, anchor) {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      // falha que não é cancelamento: cai para a cópia
+    }
+  }
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Resultado copiado!');
+      return;
+    } catch {
+      // sem permissão: cai para o campo de texto
+    }
+  }
+  showShareBox(text, anchor);
+}
+
+function showShareBox(text, anchor) {
+  const existing = anchor.parentNode?.querySelector('.share-box');
+  if (existing) existing.remove();
+  const box = h('textarea', {
+    class: 'share-box',
+    readonly: true,
+    rows: 4,
+    'aria-label': 'Texto do resultado para copiar',
+  });
+  box.value = text;
+  anchor.after(box);
+  box.focus();
+  box.select();
 }
 
 function replayHash(result) {
@@ -120,13 +168,19 @@ export function render(container, params, ctx) {
     container.append(h('div', { class: 'banner ok', text: 'Nenhum erro. Ótimo trabalho!' }));
   }
 
-  container.append(
-    h('div', { class: 'actions' },
-      h('a', { class: 'btn primary', href: replayHash(result), text: 'Jogar de novo' }),
-      h('a', { class: 'btn', href: rankingHash(result), text: 'Ranking' }),
-      h('a', { class: 'btn', href: '#/', text: 'Início' }),
-    ),
+  const url = location.origin + location.pathname;
+  const shareBtn = h('button', {
+    type: 'button',
+    class: 'btn',
+    onclick: () => shareResult(shareText(result, mode, url, labelsOf(result)), actions),
+  }, 'Compartilhar');
+  const actions = h('div', { class: 'actions' },
+    h('a', { class: 'btn primary', href: replayHash(result), text: 'Jogar de novo' }),
+    shareBtn,
+    h('a', { class: 'btn', href: rankingHash(result), text: 'Ranking' }),
+    h('a', { class: 'btn', href: '#/', text: 'Início' }),
   );
+  container.append(actions);
 }
 
 function savedBanner(position) {

@@ -64,6 +64,16 @@ export function header(title, { back = '#/' } = {}) {
   );
 }
 
+// Dispositivo com toque: ponteiro grosso ou pontos de toque (usado pelo teclado automático).
+export function isTouchDevice() {
+  try {
+    if (globalThis.matchMedia?.('(pointer: coarse)').matches) return true;
+  } catch {
+    // ignora
+  }
+  return (globalThis.navigator?.maxTouchPoints || 0) > 0;
+}
+
 // '0:42' (m:ss). Minutos crescem além de 59 sem virar horas.
 export function formatMs(ms) {
   const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));

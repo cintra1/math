@@ -1,6 +1,7 @@
 // Treino: escolha de operação/dificuldade e prática sem tempo, com explicação após cada resposta.
-import { h, header, clear } from '../dom.js';
+import { h, header, clear, isTouchDevice } from '../dom.js';
 import { createKeypad } from '../keypad.js';
+import { shouldShowKeypad } from '../../core/settings.js';
 import { createGame } from '../../core/modes.js';
 import { OPERATIONS, DIFFICULTIES, checkAnswer } from '../../core/questions.js';
 import { formatNumber } from '../../core/format.js';
@@ -104,12 +105,13 @@ function playTraining(container, { op, diff }, ctx) {
     explanation = safeExplain(question);
     qStart = Date.now();
     clear(body);
-    body.append(
+    const showKeypad = shouldShowKeypad(ctx.settings.get(), isTouchDevice());
+    body.append(...[
       h('div', { class: 'question', 'aria-live': 'polite', text: question.text }),
       h('div', { class: 'answer', 'aria-label': 'Sua resposta' }),
-      createKeypad({ onKey: handleKey, allowDecimal: question.tolerance > 0 }),
+      showKeypad ? createKeypad({ onKey: handleKey, allowDecimal: question.tolerance > 0 }) : null,
       endBtn,
-    );
+    ].filter(Boolean));
     drawAnswer();
   }
 
@@ -147,6 +149,8 @@ function playTraining(container, { op, diff }, ctx) {
     totalMs += timeMs;
     if (res.correct) acertos++;
     else erros++;
+    if (res.correct) ctx.feedback.correct();
+    else ctx.feedback.wrong();
     hudCorrect.textContent = String(acertos);
     hudWrong.textContent = String(erros);
     pending = { correct: res.correct };

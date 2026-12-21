@@ -47,3 +47,37 @@ dificuldade, operação e combo de acertos seguidos (até 2×).
   estimativa de raiz · raiz cúbica · log como expoente · propriedades do log · log₁₀ contando dígitos.
 - **Treino** — sem relógio; após cada resposta mostra a solução pela técnica mais adequada.
 - **Estatísticas** — precisão e tempo médio por operação, com sugestão de lição para o ponto fraco.
+
+## Site
+
+Publicado em **https://cintra1.github.io/math/** (quando o GitHub Pages estiver ativado, veja *Publicação*).
+
+## Publicação
+
+- Em *Settings → Pages → Source*, escolha **GitHub Actions**.
+- Cada push na branch padrão roda os testes (`npm test`) e, se passarem, publica o site.
+- Pull requests rodam só os testes. O service worker recebe uma versão nova (hash do commit) a cada deploy.
+
+## Instalar no celular
+
+O Math Sprint é um PWA: abra o site no navegador do celular e escolha **Adicionar à tela inicial**.
+Depois de visitado uma vez, ele funciona **offline**.
+
+## Desenvolvimento
+
+```bash
+python3 -m http.server 8000
+# abra http://localhost:8000
+```
+
+- Use `http://localhost:8000` no desenvolvimento: o service worker fica desativado em `localhost`, então você sempre vê o código atual.
+- Para testar o modo offline, use `http://127.0.0.1:8000` (o service worker é ativado nesse endereço).
+
+## Configurações
+
+Na tela **⚙️ Configurações** (link na home):
+
+- **Efeitos sonoros**: bipes de acerto, erro e fim de partida.
+- **Vibração ao errar**: aparece só em celulares que suportam vibração.
+- **Teclado na tela**: *Automático* (só em telas de toque), *Sempre* ou *Nunca*.
+- **Apagar todos os dados**: remove ranking, recordes, progresso e preferências deste navegador.

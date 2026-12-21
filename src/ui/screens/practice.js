@@ -1,6 +1,7 @@
 // Prática de uma lição: 10 questões geradas pela própria lição, com dicas e estrelas.
-import { h, header, clear } from '../dom.js';
+import { h, header, clear, isTouchDevice } from '../dom.js';
 import { createKeypad } from '../keypad.js';
+import { shouldShowKeypad } from '../../core/settings.js';
 import { getLesson } from '../../learn/index.js';
 import { createRng, randomSeed } from '../../core/rng.js';
 import { checkAnswer } from '../../core/questions.js';
@@ -108,7 +109,7 @@ export function render(container, params, ctx) {
       if (hintsShown >= question.steps.length) hintBtn.disabled = true;
     });
 
-    let input;
+    let input = null;
     let keypad = null;
     if (question.choices?.length) {
       input = h('div', { class: 'choices', role: 'group', 'aria-label': 'Opções' },
@@ -116,19 +117,19 @@ export function render(container, params, ctx) {
           h('button', { type: 'button', onclick: () => answerChoice(c.value) }, c.label),
         ),
       );
-    } else {
+    } else if (shouldShowKeypad(ctx.settings.get(), isTouchDevice())) {
       keypad = createKeypad({ onKey: handleKey, allowDecimal: question.tolerance > 0 });
       input = keypad;
     }
 
-    body.append(
+    body.append(...[
       h('div', { class: 'question', 'aria-live': 'polite', text: question.text }),
       answerEl,
       input,
       hintBtn,
       hintEl,
       feedbackEl,
-    );
+    ].filter(Boolean));
     view = { answerEl, feedbackEl, hintBtn, keypad };
     drawAnswer();
   }
@@ -138,6 +139,7 @@ export function render(container, params, ctx) {
     status = 'solved';
     outcomes.push(true);
     hinted.push(hintsShown > 0);
+    ctx.feedback.correct();
     drawAnswer('flash-ok');
     showFeedback('ok', [h('div', { class: 'verdict', text: 'Correto! ✅' })]);
     updateProgress();
@@ -149,6 +151,7 @@ export function render(container, params, ctx) {
     status = 'revealed';
     outcomes.push(false);
     hinted.push(hintsShown > 0);
+    ctx.feedback.wrong();
     const question = current();
     view.answerEl.className = 'answer wrong';
     view.answerEl.textContent = given || '—';

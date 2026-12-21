@@ -2,6 +2,8 @@
 import { storage } from '../core/storage.js';
 import { createLeaderboard } from '../core/leaderboard.js';
 import { createProgress } from '../core/progress.js';
+import { createSettings } from '../core/settings.js';
+import { createFeedback } from './feedback.js';
 import { h, clear } from './dom.js';
 import * as home from './screens/home.js';
 import * as setup from './screens/setup.js';
@@ -13,6 +15,7 @@ import * as lesson from './screens/lesson.js';
 import * as practice from './screens/practice.js';
 import * as train from './screens/train.js';
 import * as stats from './screens/stats.js';
+import * as settingsScreen from './screens/settings.js';
 
 const SCREENS = {
   home,
@@ -25,14 +28,20 @@ const SCREENS = {
   practice,
   train,
   stats,
+  settings: settingsScreen,
 };
 
 const app = document.getElementById('app');
 
+const settings = createSettings(storage);
+
 const ctx = {
   navigate,
   replaceRoute,
+  setLeaveGuard,
   storage,
+  settings,
+  feedback: createFeedback(settings),
   leaderboard: createLeaderboard(storage),
   progress: createProgress(storage),
   lastResult: null,
@@ -87,6 +96,8 @@ function resolve(hash) {
       return { screen: train, params: query };
     case 'stats':
       return { screen: stats, params: query };
+    case 'settings':
+      return { screen: settingsScreen, params: query };
     default:
       return null;
   }
@@ -97,27 +108,76 @@ function normalizeHash(hash) {
   return hash.startsWith('#') ? hash : '#' + hash;
 }
 
-// A rota atual fica em memória (não em location.hash): a página roda dentro de um iframe
-// cujo hosting só repassa hashes simples. Links '#/...' são interceptados abaixo.
-let current = location.hash.startsWith('#/') ? location.hash : '#/';
+// A rota vive em location.hash. `current` é a rota renderizada; `guard` (opcional) pede
+// confirmação antes de sair de uma tela (ex.: partida em andamento).
+let current = normalizeHash(location.hash);
+let guard = null;
+let guardOpen = false;
 
-function navigate(hash) {
-  current = normalizeHash(hash);
-  window.dispatchEvent(new Event('routechange'));
-  route();
+function setLeaveGuard(fn) {
+  guard = typeof fn === 'function' ? fn : null;
+}
+
+// Cria histórico: a mudança de hash dispara 'hashchange', tratado em changeRoute (via hashchange).
+// replace: true troca a entrada atual do histórico (ex.: partida → resultado, para "voltar" não reabrir a partida).
+function navigate(hash, { replace = false } = {}) {
+  const target = normalizeHash(hash);
+  if (target === current) {
+    route();
+    return;
+  }
+  if (replace) {
+    history.replaceState(null, '', target);
+    changeRoute(target);
+    return;
+  }
+  if (normalizeHash(location.hash) !== target) {
+    location.hash = target;
+    return;
+  }
+  changeRoute(target);
 }
 
 // Atualiza a rota sem redesenhar a tela (ex.: filtros do ranking).
 function replaceRoute(hash) {
-  current = normalizeHash(hash);
+  const target = normalizeHash(hash);
+  current = target;
+  history.replaceState(null, '', target);
 }
 
-document.addEventListener('click', (e) => {
-  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  const a = e.target.closest && e.target.closest('a[href^="#"]');
-  if (!a) return;
-  e.preventDefault();
-  navigate(a.getAttribute('href'));
+// Restaura a URL da rota atual (o endereço já pode ter sido trocado pelo navegador).
+function restoreUrl() {
+  if (normalizeHash(location.hash) !== current) history.pushState(null, '', current);
+}
+
+async function changeRoute(target) {
+  if (target === current) return;
+
+  if (guard) {
+    restoreUrl();
+    if (guardOpen) return; // já há uma confirmação aberta
+    guardOpen = true;
+    let allowed = false;
+    try {
+      allowed = Boolean(await guard(target));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      guardOpen = false;
+    }
+    if (!allowed) return;
+    guard = null;
+    navigate(target);
+    return;
+  }
+
+  current = target;
+  window.dispatchEvent(new Event('routechange'));
+  route();
+}
+
+window.addEventListener('hashchange', () => {
+  changeRoute(normalizeHash(location.hash));
 });
 
 function renderStorageBanner() {
@@ -157,17 +217,19 @@ function runCleanup() {
 
 function route() {
   runCleanup();
+  guard = null; // a guarda é de uma tela só
   clear(app);
   window.scrollTo(0, 0);
 
-  const hash = current;
-  let match = resolve(hash);
+  let match = resolve(current);
 
   if (!match) {
-    // Rota desconhecida: volta ao início sem deixar a tela vazia.
+    // Rota desconhecida: substitui por '#/' sem criar histórico.
     current = '#/';
+    history.replaceState(null, '', '#/');
     match = resolve('#/');
   }
+  const hash = current;
 
   const container = h('section', { class: 'screen', 'data-route': hash.split('?')[0] });
   app.appendChild(container);

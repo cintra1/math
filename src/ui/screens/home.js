@@ -74,4 +74,10 @@ export function render(container, params, ctx) {
       }),
     ),
   );
+
+  container.appendChild(
+    h('p', { class: 'home-footer' },
+      h('a', { class: 'link-subtle', href: '#/settings' }, '⚙️ Configurações'),
+    ),
+  );
 }
