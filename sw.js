@@ -10,6 +10,7 @@ const PRECACHE = [
   'fonts/Geist-Variable.woff2',
   'fonts/GeistMono-Variable.woff2',
   'icons/apple-touch-icon.png',
+  'icons/favicon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
