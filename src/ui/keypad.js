@@ -1,5 +1,6 @@
-// Teclado numérico na tela (discador). Retorna um elemento; não gerencia foco (botões tabindex -1).
-// Layout: grade 3×4 (1–9, linha de funções −, 0, ,) + tecla apagar em largura total + OK (.btn) abaixo.
+// Teclado numérico na tela, no estilo do discador do iPhone. Retorna um elemento; não gerencia foco (teclas tabindex -1).
+// Grade 3×4: 1–9 / [−|,|vazio] 0 [apagar]. Com decimal e negativo ativos, ',' vai ao lado do OK.
+// Tamanhos de tecla acompanham a altura da tela (clamp com dvh), para caber sem rolagem.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 
@@ -33,17 +34,23 @@ export function createKeypad({ onKey, allowNegative = true, allowDecimal = false
   const digits = [];
   for (let d = 1; d <= 9; d++) digits.push(key(String(d), String(d), { class: 'key-digit' }));
 
-  const bottomRow = [
-    allowNegative ? key('−', '-', { class: 'key-fn', aria: 'menos' }) : blank(),
-    key('0', '0', { class: 'key-digit' }),
-    allowDecimal ? key(',', ',', { class: 'key-fn', aria: 'vírgula' }) : blank(),
-  ];
+  // Casa inferior esquerda: '−' se negativo é permitido; senão ',' se decimal; senão vazia.
+  let leftSlot = blank();
+  if (allowNegative) leftSlot = key('−', '-', { class: 'key-fn', aria: 'menos' });
+  else if (allowDecimal) leftSlot = key(',', ',', { class: 'key-fn', aria: 'vírgula' });
+
+  const zero = key('0', '0', { class: 'key-digit' });
 
   const backspace = key('', 'Backspace', {
     class: 'key-fn key-back',
     aria: 'apagar',
-    content: icon('delete-left', { size: 28 }),
+    content: icon('delete-left', { size: 26 }),
   });
+
+  // Com as duas teclas ativas, a vírgula fica ao lado do OK (a casa esquerda já é o '−').
+  const extraDecimal = allowNegative && allowDecimal
+    ? key(',', ',', { class: 'key-extra', aria: 'vírgula' })
+    : null;
 
   const ok = h('button', {
     type: 'button',
@@ -62,7 +69,7 @@ export function createKeypad({ onKey, allowNegative = true, allowDecimal = false
   });
 
   return h('div', { class: 'keypad', role: 'group', 'aria-label': 'Teclado numérico' },
-    h('div', { class: 'keypad-grid' }, digits, bottomRow),
-    h('div', { class: 'keypad-actions' }, backspace, ok),
+    h('div', { class: 'keypad-grid' }, digits, leftSlot, zero, backspace),
+    h('div', { class: 'keypad-actions' }, extraDecimal, ok),
   );
 }

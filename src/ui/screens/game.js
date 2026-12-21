@@ -1,5 +1,6 @@
 // Tela de partida: contagem regressiva, HUD, entrada pelo teclado físico ou na tela, loop de tempo.
 import { h, header, formatMs, formatSeconds, clear, confirmDialog, isTouchDevice } from '../dom.js';
+import { icon } from '../icons.js';
 import { createKeypad } from '../keypad.js';
 import { shouldShowKeypad } from '../../core/settings.js';
 import { createGame, getMode } from '../../core/modes.js';
@@ -27,13 +28,15 @@ function press(el, fn) {
   });
 }
 
+// HUD: cada item tem um valor (span que recebe o texto ou os ícones) e um rótulo em caixa normal.
 function buildHud(mode) {
   const items = {};
-  const add = (key, label, cls) => {
+  const add = (key, label, cls, lead = null) => {
     const value = h('span', { class: 'hud-value', text: '—' });
+    if (lead) value.prepend(lead);
     const el = h('div', { class: cls ? `hud-item ${cls}` : 'hud-item' },
-      h('span', { class: 'hud-label', text: label }),
       value,
+      h('span', { class: 'hud-label', text: label }),
     );
     items[key] = { el, value };
     return el;
@@ -47,8 +50,10 @@ function buildHud(mode) {
   } else cells.push(add('primary', 'Acertos'));
   if (mode.lives != null) cells.push(add('lives', 'Vidas', 'lives'));
   cells.push(add('score', 'Pontos'));
-  cells.push(add('combo', 'Combo', 'combo'));
+  cells.push(add('combo', 'Combo', 'combo', icon('flame', { size: 18 })));
   items.combo.el.style.display = 'none';
+
+  let livesShown = -1;
 
   function update(s) {
     if (mode.durationMs != null) {
@@ -60,14 +65,20 @@ function buildHud(mode) {
     } else {
       items.primary.value.textContent = String(s.correct);
     }
-    if (items.lives) {
-      items.lives.value.textContent = s.lives > 0 ? '❤️'.repeat(s.lives) : '—';
+    if (items.lives && s.lives !== livesShown) {
+      livesShown = s.lives;
+      clear(items.lives.value);
+      for (let i = 0; i < mode.lives; i++) {
+        const heart = icon('heart-fill', { size: 18 });
+        heart.classList.add(i < s.lives ? 'on' : 'off');
+        items.lives.value.append(heart);
+      }
       items.lives.el.classList.toggle('danger', s.lives === 1);
     }
     items.score.value.textContent = formatNumber(s.score);
     const comboOn = s.streak >= COMBO_MIN_STREAK;
     items.combo.el.style.display = comboOn ? '' : 'none';
-    if (comboOn) items.combo.value.textContent = `×${formatNumber(comboMultiplier(s.streak))}`;
+    if (comboOn) items.combo.value.lastChild.textContent = `×${formatNumber(comboMultiplier(s.streak))}`;
   }
 
   return { root: h('div', { class: 'hud' }, cells), update };
@@ -110,8 +121,6 @@ export function render(container, params, ctx) {
     cancelLabel: 'Continuar jogando',
   });
 
-  const back = header(mode.name, { back: '#/play' });
-
   const hud = buildHud(mode);
   const fill = h('span');
   const timerBar = mode.perQuestion
@@ -123,9 +132,10 @@ export function render(container, params, ctx) {
   const showKeypad = !isTF && shouldShowKeypad(ctx.settings.get(), isTouchDevice());
   const keypad = showKeypad ? createKeypad({ onKey: (key) => input(key) }) : null;
 
-  const tfButton = (label, hint, cls, value) => {
+  const tfButton = (label, hint, cls, value, iconName) => {
     const btn = h('button', { type: 'button', class: cls, tabindex: '-1' },
-      label,
+      icon(iconName, { size: 26 }),
+      h('span', { class: 'tf-label', text: label }),
       h('span', { class: 'key-hint', text: hint }),
     );
     press(btn, () => answer(value));
@@ -133,27 +143,44 @@ export function render(container, params, ctx) {
   };
   const tfButtons = isTF
     ? h('div', { class: 'tf-buttons' },
-        tfButton('Verdadeiro', '← ou V', 'tf-true', '1'),
-        tfButton('Falso', '→ ou F', 'tf-false', '0'),
+        tfButton('Verdadeiro', '← ou V', 'tf-true', '1', 'check'),
+        tfButton('Falso', '→ ou F', 'tf-false', '0', 'xmark'),
       )
     : null;
 
-  const skipBtn = mode.canSkip ? h('button', { type: 'button', class: 'btn ghost', tabindex: '-1' }, 'Pular (Tab)') : null;
+  // Pular fica na barra de navegação (não ocupa espaço da grade do teclado).
+  const skipBtn = mode.canSkip
+    ? h('button', { type: 'button', class: 'btn small secondary skip-btn', tabindex: '-1', title: 'Pular (Tab)' }, 'Pular')
+    : null;
   if (skipBtn) press(skipBtn, skip);
+
+  const back = header(mode.name, {
+    back: '#/play',
+    backLabel: 'Jogar',
+    large: false,
+    trailing: skipBtn,
+  });
 
   const gameArea = h('div', { class: 'game-area' },
     questionEl,
     answerEl,
-    keypad,
     tfButtons,
-    skipBtn ? h('div', { class: 'actions' }, skipBtn) : null,
+    keypad,
   );
 
-  container.append(...[back, hud.root, timerBar, gameArea].filter(Boolean));
+  const play = h('div', { class: 'play is-countdown' },
+    hud.root,
+    timerBar,
+    gameArea,
+  );
+
+  container.append(back, play);
 
   function showQuestion(text) {
     clear(questionEl);
     const at = text.indexOf('  (');
+    // Equações completas (V/F, oculto) não cabem no tamanho grande numa linha de celular.
+    questionEl.classList.toggle('long', (at > 0 ? at : text.length) > 9);
     if (at > 0) {
       questionEl.append(text.slice(0, at), h('span', { class: 'question-sub', text: text.slice(at).trim() }));
     } else {
@@ -191,6 +218,7 @@ export function render(container, params, ctx) {
     if (q !== shown) {
       shown = q;
       buffer = '';
+      questionEl.classList.remove('countdown', 'count-tick');
       showQuestion(q.text);
     }
     renderAnswer();
@@ -331,10 +359,19 @@ export function render(container, params, ctx) {
     if (phase !== 'countdown') return;
     clearTimeout(timer);
     phase = 'running';
+    play.classList.remove('is-countdown');
     ctx.setLeaveGuard(leaveGuard);
     game = createGame({ modeId: mode.id, operation, difficulty, now: Date.now() });
     refresh();
     raf = requestAnimationFrame(frame);
+  }
+
+  function showCountdown(text) {
+    showQuestion(text);
+    questionEl.classList.add('countdown');
+    questionEl.classList.remove('count-tick');
+    void questionEl.offsetWidth; // reinicia a animação de cada número
+    questionEl.classList.add('count-tick');
   }
 
   function countdownStep() {
@@ -343,7 +380,7 @@ export function render(container, params, ctx) {
       startGame();
       return;
     }
-    showQuestion(COUNTDOWN[countdownIdx++]);
+    showCountdown(COUNTDOWN[countdownIdx++]);
     timer = setTimeout(countdownStep, COUNTDOWN_STEP_MS);
   }
 

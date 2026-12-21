@@ -1,5 +1,6 @@
 // Treino: escolha de operação/dificuldade e prática sem tempo, com explicação após cada resposta.
 import { h, header, clear, isTouchDevice } from '../dom.js';
+import { icon, iconTile, OPERATION_ICON } from '../icons.js';
 import { createKeypad } from '../keypad.js';
 import { shouldShowKeypad } from '../../core/settings.js';
 import { createGame } from '../../core/modes.js';
@@ -12,34 +13,48 @@ const DEFAULT_OP = 'add';
 const DEFAULT_DIFF = 'easy';
 const MAX_CHARS = 12;
 
-function chipGroup(label, items, selectedId, onPick) {
-  return h('section', { class: 'stack' },
-    h('h2', { class: 'group-title', text: label }),
-    h('div', { class: 'chips', role: 'group', 'aria-label': label },
-      items.map((item) => h('button', {
-        type: 'button',
-        class: `chip${item.id === selectedId ? ' selected' : ''}`,
-        'aria-pressed': item.id === selectedId ? 'true' : 'false',
-        onclick: () => onPick(item.id),
-        text: item.label,
-      })),
-    ),
+function operationCell(op, selected, onPick) {
+  const [name, color] = OPERATION_ICON[op.id];
+  return h('button', {
+    type: 'button',
+    class: `cell${selected ? ' selected' : ''}`,
+    'aria-pressed': selected ? 'true' : 'false',
+    onclick: () => onPick(op.id),
+  },
+    iconTile(name, color),
+    h('span', { class: 'cell-text' }, h('span', { class: 'cell-title', text: op.label })),
+    h('span', { class: 'cell-accessory' }, selected ? icon('check', { size: 18 }) : null),
   );
 }
 
 // Seletor de operação e dificuldade (rota '#/train' sem parâmetros válidos).
 function renderSetup(container, ctx) {
   const state = { op: DEFAULT_OP, diff: DEFAULT_DIFF };
-  const area = h('div', { class: 'stack' });
+  const area = h('div', { class: 'p2-picker' });
   const start = () => ctx.navigate(`#/train?op=${state.op}&diff=${state.diff}`);
 
   const draw = () => {
     clear(area);
     area.append(
-      chipGroup('Operação', TRAIN_OPERATIONS, state.op, (id) => { state.op = id; draw(); }),
-      chipGroup('Dificuldade', DIFFICULTIES, state.diff, (id) => { state.diff = id; draw(); }),
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'btn primary block', onclick: start }, 'Começar'),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Operação' }),
+        h('div', { class: 'list' },
+          TRAIN_OPERATIONS.map((op) => operationCell(op, op.id === state.op, (id) => { state.op = id; draw(); })),
+        ),
+      ),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Dificuldade' }),
+        h('div', { class: 'segmented', role: 'group', 'aria-label': 'Dificuldade' },
+          DIFFICULTIES.map((d) => h('button', {
+            type: 'button',
+            'aria-pressed': d.id === state.diff ? 'true' : 'false',
+            onclick: () => { state.diff = d.id; draw(); },
+            text: d.label,
+          })),
+        ),
+      ),
+      h('div', { class: 'actions p2-start' },
+        h('button', { type: 'button', class: 'btn large', onclick: start }, 'Começar'),
       ),
     );
   };
@@ -49,8 +64,8 @@ function renderSetup(container, ctx) {
   };
   document.addEventListener('keydown', onKey);
   container.append(
-    header('Treino', { back: '#/' }),
-    h('p', { class: 'muted', text: 'Pratique sem pressa. Depois de cada resposta, veja a explicação passo a passo.' }),
+    header('Treino', { back: '#/', backLabel: 'Início' }),
+    h('p', { class: 'p2-intro t-callout', text: 'Pratique sem pressa. Depois de cada resposta, veja a explicação passo a passo.' }),
     area,
   );
   draw();
@@ -61,6 +76,13 @@ function stepsList(steps) {
   return h('ol', { class: 'steps' }, steps.map((s) => h('li', { text: s })));
 }
 
+function metric(value, label) {
+  return h('div', { class: 'metric' },
+    h('span', { class: 'metric-value', text: value }),
+    h('span', { class: 'metric-label', text: label }),
+  );
+}
+
 function playTraining(container, { op, diff }, ctx) {
   const opInfo = OPERATIONS.find((o) => o.id === op);
   const diffInfo = DIFFICULTIES.find((d) => d.id === diff);
@@ -69,7 +91,7 @@ function playTraining(container, { op, diff }, ctx) {
   let acertos = 0;
   let erros = 0;
   let totalMs = 0;
-  let pending = null; // { explanation, correct, given, expected, question } enquanto o painel está aberto
+  let pending = null; // resultado da questão atual enquanto o painel está aberto
   let qStart = Date.now();
   let buffer = '';
   let explanation = null;
@@ -77,18 +99,23 @@ function playTraining(container, { op, diff }, ctx) {
 
   const hudCorrect = h('span', { class: 'hud-value', text: '0' });
   const hudWrong = h('span', { class: 'hud-value', text: '0' });
-  const hud = h('div', { class: 'hud' },
+  const hud = h('div', { class: 'hud p2-hud' },
     h('div', { class: 'hud-item' }, h('span', { class: 'hud-label', text: 'Acertos' }), hudCorrect),
     h('div', { class: 'hud-item' }, h('span', { class: 'hud-label', text: 'Erros' }), hudWrong),
     h('div', { class: 'hud-item' }, h('span', { class: 'hud-label', text: 'Nível' }), h('span', { class: 'hud-value', text: diffInfo.label })),
   );
-  const body = h('div', { class: 'stack' });
-  const endBtn = h('button', { type: 'button', class: 'btn ghost block', onclick: () => finish() }, 'Encerrar');
+  const stage = h('div', { class: 'p2-stage' });
+  const dock = h('div', { class: 'p2-dock' });
+  const body = h('div', { class: 'p2-play' }, stage, dock);
+  const endBtn = h('button', { type: 'button', class: 'btn plain', onclick: () => finish() }, 'Encerrar');
 
-  container.append(header(`Treino · ${opInfo.label}`, { back: '#/train' }), hud, body);
+  container.append(
+    header(opInfo.label, { back: '#/train', backLabel: 'Treino', large: false, trailing: endBtn }),
+    hud,
+    body,
+  );
 
-  const answerEl = () => body.querySelector('.answer');
-  const keypadEl = () => body.querySelector('.keypad');
+  const answerEl = () => stage.querySelector('.answer');
 
   function drawAnswer(extraClass = null) {
     const el = answerEl();
@@ -104,39 +131,46 @@ function playTraining(container, { op, diff }, ctx) {
     pending = null;
     explanation = safeExplain(question);
     qStart = Date.now();
-    clear(body);
+    clear(stage);
+    clear(dock);
     const showKeypad = shouldShowKeypad(ctx.settings.get(), isTouchDevice());
-    body.append(...[
-      h('div', { class: 'question', 'aria-live': 'polite', text: question.text }),
+    stage.append(
+      h('div', { class: question.text.length > 9 ? 'question long' : 'question', 'aria-live': 'polite', text: question.text }),
       h('div', { class: 'answer', 'aria-label': 'Sua resposta' }),
-      showKeypad ? createKeypad({ onKey: handleKey, allowDecimal: question.tolerance > 0 }) : null,
-      endBtn,
-    ].filter(Boolean));
+    );
+    if (showKeypad) dock.append(createKeypad({ onKey: handleKey, allowDecimal: question.tolerance > 0 }));
     drawAnswer();
   }
 
-  // Mostra o painel com a explicação; a questão anterior já foi registrada.
+  // Painel com a explicação; substitui o teclado até a próxima questão.
   function showPanel(result) {
-    const { correct, given, expected, explanationForQuestion, questionText } = result;
-    const keypad = keypadEl();
-    if (keypad) keypad.style.display = 'none';
+    clear(dock);
     const el = answerEl();
     if (el) {
-      el.className = `answer ${correct ? 'flash-ok' : 'wrong'}`;
-      el.textContent = given || '—';
+      el.className = `answer ${result.correct ? 'flash-ok' : 'wrong'}`;
+      el.textContent = result.given || '—';
     }
+    const { correct, given, expected, explanationForQuestion, questionText } = result;
     const children = [
-      h('div', { class: 'verdict', text: correct ? 'Correto! ✅' : 'Errado ❌' }),
-      h('div', { class: 'solution', text: `${questionText} → resposta: ${formatNumber(expected)}` }),
+      h('div', { class: `p2-verdict ${correct ? 'ok' : 'bad'}` },
+        icon(correct ? 'check' : 'xmark', { size: 26 }),
+        h('span', { text: correct ? 'Correto' : 'Errado' }),
+      ),
+      h('p', { class: 'p2-note', text: questionText }),
+      h('div', { class: 'p2-solution' },
+        h('span', { class: 'p2-solution-label', text: 'Resposta' }),
+        h('span', { class: 'p2-solution-value', text: formatNumber(expected) }),
+      ),
     ];
-    if (!correct) children.push(h('div', { class: 'muted', text: `Você respondeu: ${given || '—'}` }));
+    if (!correct) children.push(h('p', { class: 'p2-note', text: `Você respondeu: ${given || '—'}` }));
     children.push(stepsList(explanationForQuestion.steps));
+    const links = [];
     if (explanationForQuestion.lessonId) {
-      children.push(h('a', { class: 'btn ghost', href: `#/lesson/${explanationForQuestion.lessonId}` }, 'Ver lição'));
+      links.push(h('a', { class: 'btn plain', href: `#/lesson/${explanationForQuestion.lessonId}` }, 'Ver lição'));
     }
-    children.push(h('button', { type: 'button', class: 'btn primary block', onclick: next }, 'Próxima (Enter)'));
-    const panel = h('div', { class: `feedback ${correct ? 'ok' : 'bad'}`, role: 'status' }, children);
-    body.insertBefore(panel, endBtn);
+    links.push(h('button', { type: 'button', class: 'btn', onclick: next }, 'Próxima'));
+    children.push(h('div', { class: 'actions' }, links));
+    stage.append(h('div', { class: 'p2-card', role: 'status' }, children));
   }
 
   function submit(raw) {
@@ -210,32 +244,27 @@ function playTraining(container, { op, diff }, ctx) {
     listening = false;
     document.removeEventListener('keydown', onDocKey);
     game.finish(Date.now());
-    clear(body);
+    clear(stage);
+    clear(dock);
+    endBtn.remove();
     const answered = acertos + erros;
     const precision = answered ? `${Math.round((acertos / answered) * 100)}%` : '—';
     const avg = answered ? `${((totalMs / answered) / 1000).toFixed(1).replace('.', ',')} s` : '—';
-    body.append(
-      h('div', { class: 'summary-main' },
-        h('div', { class: 'big', text: precision }),
-        h('div', { class: 'big-label', text: 'de precisão' }),
+    stage.append(
+      h('div', { class: 'p2-summary' },
+        h('p', { class: 'p2-summary-value', text: precision }),
+        h('p', { class: 'p2-summary-label', text: 'de precisão' }),
+        h('div', { class: 'metrics' },
+          metric(String(acertos), 'Acertos'),
+          metric(String(erros), 'Erros'),
+          metric(avg, 'Tempo médio'),
+        ),
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', class: 'btn', onclick: () => ctx.navigate(`#/train?op=${op}&diff=${diff}`) }, 'Treinar de novo'),
+          h('a', { class: 'btn plain', href: '#/train' }, 'Trocar operação'),
+          h('a', { class: 'btn plain', href: '#/stats' }, 'Ver estatísticas'),
+        ),
       ),
-      h('div', { class: 'stats-grid' },
-        stat('Acertos', acertos),
-        stat('Erros', erros),
-        stat('Tempo médio', avg),
-      ),
-      h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'btn primary', onclick: () => ctx.navigate(`#/train?op=${op}&diff=${diff}`) }, 'Treinar de novo'),
-        h('a', { class: 'btn ghost', href: '#/train' }, 'Trocar operação'),
-        h('a', { class: 'btn ghost', href: '#/stats' }, 'Ver estatísticas'),
-      ),
-    );
-  }
-
-  function stat(label, value) {
-    return h('div', { class: 'stat' },
-      h('span', { class: 'value', text: String(value) }),
-      h('span', { class: 'label', text: label }),
     );
   }
 

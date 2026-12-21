@@ -2136,3 +2136,1286 @@ button {
     animation: none !important;
   }
 }
+
+/* === D2b === */
+/* Aprender, lição, prática, treino, estatísticas e configurações (feature 003).
+   Classes próprias com prefixo p2- ; reaproveita os componentes do contrato (.group, .list, .cell, .btn, .steps, .callout, .meter, .stars). */
+
+.p2-intro {
+  margin: 0 0 4px;
+  color: var(--label-2);
+  max-width: 62ch;
+}
+
+.p2-row {
+  padding: 10px 16px 12px;
+}
+
+.p2-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+  text-align: center;
+}
+
+.p2-picker,
+.p2-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.p2-start {
+  margin-top: 4px;
+}
+
+/* ---- Lição ---------------------------------------------------------------- */
+
+.p2-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-bottom: 8px;
+}
+
+.p2-lead {
+  margin: 0;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  color: var(--label-2);
+  max-width: 62ch;
+}
+
+.p2-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px;
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--label);
+}
+
+.p2-text p {
+  margin: 0;
+}
+
+.p2-example {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.p2-problem {
+  font-family: var(--font-rounded);
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.p2-answer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.p2-answer-label {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+
+.p2-answer-value {
+  font-family: var(--font-rounded);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.p2-cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin: 12px calc(-1 * var(--gutter)) 0;
+  padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  background: var(--material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+}
+
+.p2-cta .btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  flex-direction: column;
+  gap: 0;
+}
+
+.p2-btn-sub {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* ---- Prática -------------------------------------------------------------- */
+
+.p2-play {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-width: 0;
+}
+
+.p2-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.p2-track.meter {
+  flex: 1 1 auto;
+  height: 4px;
+}
+
+.p2-progress .count {
+  min-width: 36px;
+  text-align: right;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.p2-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 0;
+  min-width: 0;
+}
+
+.p2-hint-row {
+  display: flex;
+  justify-content: center;
+}
+
+.p2-hint-slot:empty {
+  display: none;
+}
+
+.p2-hint {
+  align-items: flex-start;
+}
+
+.p2-hint-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.p2-hint .steps {
+  gap: 8px;
+}
+
+.p2-dock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.p2-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.p2-choices .btn {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Telas de celular (até ~900 px de altura): teclado mais compacto para a questão caber sem rolar. */
+@media (max-height: 900px) {
+  .p2-dock .keypad-grid {
+    gap: 10px;
+  }
+
+  .p2-dock .key {
+    max-width: 66px;
+    font-size: 28px;
+  }
+}
+
+/* Telas baixas (ex.: 390×664): teclado ainda menor. */
+@media (max-height: 760px) {
+  .p2-dock .keypad {
+    margin-top: 0;
+  }
+
+  .p2-dock .keypad-grid {
+    gap: 10px;
+  }
+
+  .p2-dock .keypad-actions {
+    gap: 8px;
+  }
+
+  .p2-dock .key {
+    max-width: 64px;
+    font-size: 28px;
+  }
+}
+
+.p2-feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.p2-ok {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green) 16%, var(--bg-elevated));
+  color: var(--label);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.p2-ok .icon {
+  color: var(--green);
+}
+
+.p2-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-elevated);
+  color: var(--label);
+}
+
+.p2-verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+}
+
+.p2-verdict .icon {
+  flex: 0 0 auto;
+}
+
+.p2-verdict.ok .icon {
+  color: var(--green);
+}
+
+.p2-verdict.bad .icon {
+  color: var(--red);
+}
+
+.p2-solution {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.p2-solution-label {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-2);
+}
+
+.p2-solution-value {
+  font-family: var(--font-rounded);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.p2-card .btn {
+  margin-top: 2px;
+}
+
+/* Resumo final: métrica principal, estrelas grandes, ações. */
+.p2-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 4px;
+  text-align: center;
+}
+
+.p2-summary-value {
+  margin: 0;
+  font-family: var(--font-rounded);
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.p2-summary-label {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--label-2);
+}
+
+.p2-stars .stars {
+  gap: 8px;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.p2-stars .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.p2-summary .actions {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* ---- Treino --------------------------------------------------------------- */
+
+.nav-trailing .btn.plain {
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 4px;
+  font-weight: 400;
+}
+
+.p2-hud {
+  padding: 12px 4px 0;
+}
+
+.p2-hud .hud-item:last-child {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.metrics > .metric:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* ---- Estatísticas --------------------------------------------------------- */
+
+.p2-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-elevated);
+  color: var(--label);
+}
+
+.p2-hero-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.p2-hero-head .tile {
+  flex-basis: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.p2-hero-head .tile .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.p2-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.p2-hero-kicker {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-2);
+}
+
+.p2-hero-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.p2-hero-sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+
+.p2-hero .btn {
+  width: 100%;
+}
+
+.p2-stat-cell {
+  align-items: center;
+}
+
+/* Lista de lições: estrelas compactas e subtítulo em no máximo duas linhas. */
+.cell-detail .stars {
+  gap: 1px;
+  font-size: 13px;
+}
+
+.cell-detail .stars .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cell .cell-subtitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.p2-stat-cell .cell-text {
+  gap: 6px;
+}
+
+.p2-stat-cell .meter {
+  width: 100%;
+  height: 6px;
+}
+
+.p2-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px 16px;
+  text-align: center;
+}
+
+.p2-empty .icon {
+  color: var(--label-3);
+}
+
+.p2-empty .p2-intro {
+  margin: 0;
+  max-width: 36ch;
+  text-align: center;
+}
+
+/* ---- Configurações -------------------------------------------------------- */
+
+.p2-switch .cell-title {
+  font-weight: 400;
+}
+
+.p2-switch .switch {
+  margin-left: auto;
+}
+
+/* Botão de ação em forma de célula de lista (ex.: Testar som). */
+.p2-action.btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent);
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.p2-action.btn:active {
+  transform: none;
+  opacity: 1;
+  background: var(--fill);
+}
+
+.p2-action.btn:disabled {
+  background: transparent;
+}
+
+.p2-danger {
+  color: var(--red);
+}
+
+.p2-danger .icon {
+  flex: 0 0 auto;
+  color: var(--red);
+}
+
+.p2-danger .cell-title {
+  color: var(--red);
+  font-weight: 400;
+}
+
+.p2-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0 8px;
+  color: var(--label-2);
+  text-align: center;
+}
+
+/* === D2a === */
+/* Telas Início, Jogar, partida, resultado e ranking (contrato design-system §5). */
+
+/* Medalhas do ranking: tons que mantêm contraste nos dois temas. */
+:root {
+  --medal-gold: #a87c00;
+  --medal-silver: #6e6e73;
+  --medal-bronze: #a4561f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --medal-gold: #ffd60a;
+    --medal-silver: #c7c7cc;
+    --medal-bronze: #ff9f5a;
+  }
+}
+
+:root[data-theme="dark"] {
+  --medal-gold: #ffd60a;
+  --medal-silver: #c7c7cc;
+  --medal-bronze: #ff9f5a;
+}
+
+/* ---------- Início --------------------------------------------------------- */
+
+.home-sub {
+  margin-top: -8px;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--label-2);
+}
+
+.hero {
+  padding: 20px;
+}
+
+.hero-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hero-titles .t-title2 {
+  color: var(--label);
+}
+
+.hero-date {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+
+.hero-desc {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+
+.hero-best {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+
+.hero-best strong {
+  font-family: var(--font-rounded);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero .btn.large {
+  margin-top: 4px;
+}
+
+.home-footnote {
+  padding: 4px 16px 0;
+  text-align: center;
+}
+
+/* ---------- Jogar (configuração) ------------------------------------------ */
+
+.setup-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin: 8px calc(-1 * var(--gutter)) 0;
+  padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  background: var(--material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .setup-foot {
+    background: var(--material-solid);
+  }
+}
+
+.setup-foot .btn {
+  width: 100%;
+}
+
+.setup-hint {
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--label-2);
+}
+
+@media (pointer: coarse) {
+  .setup-hint {
+    display: none;
+  }
+}
+
+@media (min-width: 601px) {
+  .setup-foot .btn {
+    width: min(100%, 360px);
+    margin: 0 auto;
+  }
+}
+
+/* ---------- Partida: uma tela, sem rolagem --------------------------------- */
+
+/* A partida não tem título grande nem espaçamento entre blocos: a tela inteira é o jogo. */
+.screen[data-route="#/game"] {
+  gap: 0;
+  padding-bottom: 0;
+}
+
+#app:has(> .screen[data-route="#/game"]) {
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+
+.screen[data-route="#/game"] .navbar {
+  margin-bottom: 0;
+}
+
+.play {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.play .hud {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0 6px;
+}
+
+.play .hud-item {
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.play .hud-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+  font-size: clamp(20px, 3.4dvh, 24px);
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.play .hud-value .icon.on {
+  color: var(--red);
+}
+
+.play .hud-value .icon.off {
+  color: var(--label-3);
+}
+
+.play .hud-item.combo .hud-value {
+  color: var(--orange);
+}
+
+.play .timer-bar {
+  margin-bottom: 4px;
+}
+
+.game-area {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: clamp(10px, 2.2dvh, 20px);
+  padding: 0 0 clamp(4px, 1.2dvh, 12px);
+  min-height: 0;
+}
+
+.game-area .question {
+  font-size: clamp(56px, min(15vw, 11dvh), 96px);
+  line-height: 1.05;
+}
+
+.game-area .question .question-sub {
+  font-size: 0.42em;
+}
+
+.game-area .answer {
+  min-height: clamp(52px, 7dvh, 64px);
+  font-size: clamp(34px, 5.4dvh, 44px);
+  line-height: 1.2;
+  padding-top: 6px;
+}
+
+/* Contagem regressiva: números grandes no centro, sem teclado nem campo de resposta. */
+.question.countdown {
+  font-size: clamp(96px, min(34vw, 24dvh), 168px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--label);
+}
+
+.question.count-tick {
+  animation: count-in 560ms var(--ease-spring) both;
+}
+
+@keyframes count-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.play.is-countdown .answer,
+.play.is-countdown .keypad,
+.play.is-countdown .tf-buttons {
+  display: none;
+}
+
+/* Feedback de verdadeiro ou falso: a equação pulsa ou treme. */
+.question.flash-ok {
+  color: var(--green);
+  animation: pop 160ms var(--ease-spring);
+}
+
+.question.shake {
+  color: var(--red);
+  animation: shake 240ms var(--ease);
+}
+
+/* Teclado (discador): tamanho acompanha a altura da tela. */
+.game-area .keypad,
+.keypad {
+  max-width: 340px;
+  gap: clamp(8px, 1.6dvh, 14px);
+  margin: 0 auto;
+}
+
+.keypad .keypad-grid {
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+  gap: clamp(8px, 1.5vh, 14px) clamp(18px, 9vw, 40px);
+}
+
+@media (min-width: 400px) {
+  .keypad .keypad-grid {
+    gap: clamp(8px, 1.5vh, 14px) clamp(22px, 9vw, 40px);
+  }
+}
+
+.keypad .key {
+  width: clamp(52px, 8.5vh, 78px);
+  height: clamp(52px, 8.5vh, 78px);
+  max-width: none;
+  aspect-ratio: auto;
+  font-size: clamp(24px, 4vh, 32px);
+}
+
+.keypad .key-digit {
+  background: var(--bg-elevated-2);
+}
+
+.keypad .key.key-fn {
+  background: transparent;
+}
+
+.keypad .key.key-fn:active,
+.keypad .key.key-back:active {
+  background: var(--fill);
+}
+
+.keypad .key.key-back {
+  width: clamp(52px, 8.5vh, 78px);
+  height: clamp(52px, 8.5vh, 78px);
+  border-radius: 50%;
+  color: var(--label);
+}
+
+.keypad .key.key-back .icon {
+  width: clamp(22px, 3.4vh, 26px);
+  height: clamp(22px, 3.4vh, 26px);
+}
+
+.keypad-actions {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.keypad .key-ok {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: clamp(46px, 6.6vh, 54px);
+}
+
+.keypad .key.key-extra {
+  flex: 0 0 auto;
+  width: clamp(64px, 18vw, 84px);
+  height: auto;
+  min-height: clamp(46px, 6.6vh, 54px);
+  border-radius: 14px;
+  background: var(--bg-elevated-2);
+  font-size: 24px;
+}
+
+.keypad .key-blank {
+  visibility: hidden;
+}
+
+/* Verdadeiro ou falso: ícone + nome + dica de tecla. */
+.tf-buttons {
+  max-width: 420px;
+  gap: 12px;
+}
+
+.tf-buttons button {
+  min-height: clamp(64px, 11dvh, 88px);
+  padding: 10px 8px;
+}
+
+.tf-buttons .tf-label {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.tf-buttons .key-hint {
+  opacity: 0.9;
+}
+
+.skip-btn {
+  white-space: nowrap;
+}
+
+/* ---------- Resultado ------------------------------------------------------ */
+
+.result-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0 0;
+  text-align: center;
+}
+
+.result-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 28px;
+  line-height: 34px;
+  color: var(--label);
+}
+
+.result-title.record {
+  color: var(--label);
+}
+
+.result-title.record .icon {
+  color: var(--orange);
+}
+
+.result-caption {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+
+.result-note {
+  margin-top: -4px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-2);
+}
+
+.result-head + .metrics {
+  margin-top: 4px;
+}
+
+/* O destaque ocupa a primeira linha; os demais cartões formam pares. Sem cartão órfão no fim:
+   se a quantidade de cartões pares sobrar, o último ocupa a linha inteira. */
+.screen[data-route="#/result"] .metrics > .metric:last-child:nth-child(odd) {
+  grid-column: auto;
+}
+
+.screen[data-route="#/result"] .metrics > .metric:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+.record-form {
+  gap: 0;
+}
+
+.record-form .group {
+  gap: 6px;
+}
+
+.record-form .group-header {
+  display: block;
+  cursor: pointer;
+}
+
+.cell-field {
+  cursor: default;
+}
+
+.cell-field:active {
+  background: transparent;
+}
+
+.cell-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font-size: 17px;
+  line-height: 22px;
+  outline: none;
+}
+
+.cell-input::placeholder {
+  color: var(--label-3);
+}
+
+.cell-input:focus-visible {
+  outline: none;
+}
+
+.record-form .btn {
+  margin-top: 12px;
+}
+
+.mistake-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell.mistake {
+  cursor: default;
+  align-items: flex-start;
+}
+
+.cell.mistake:active,
+.cell.mistake:hover {
+  background: transparent;
+}
+
+.mistake-question {
+  font-family: var(--font-rounded);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mistake .cell-subtitle {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.m-given {
+  color: var(--red);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.m-correct {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.actions {
+  gap: 10px;
+}
+
+.actions .btn {
+  width: 100%;
+}
+
+.actions .btn.secondary {
+  gap: 8px;
+}
+
+.actions .btn.plain {
+  min-height: 44px;
+}
+
+/* ---------- Ranking -------------------------------------------------------- */
+
+.filters {
+  gap: 14px;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.filter-label {
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-2);
+}
+
+.pill-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 2px var(--gutter);
+}
+
+.pill-row::-webkit-scrollbar {
+  display: none;
+}
+
+.pill-row .chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.filter .segmented {
+  margin: 0;
+}
+
+.rank-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-row {
+  cursor: default;
+}
+
+.rank-row:active,
+.rank-row:hover {
+  background: transparent;
+}
+
+.rank-pos {
+  flex: 0 0 auto;
+  min-width: 24px;
+  text-align: center;
+  font-family: var(--font-rounded);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-pos.gold {
+  color: var(--medal-gold);
+}
+
+.rank-pos.silver {
+  color: var(--medal-silver);
+}
+
+.rank-pos.bronze {
+  color: var(--medal-bronze);
+}
+
+.rank-value {
+  font-family: var(--font-rounded);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.empty-state .icon {
+  color: var(--label-3);
+  margin-bottom: 4px;
+}
+
+.empty-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+/* Foco visível também dentro das listas e dos controles segmentados. */
+.cell:focus-visible,
+.chip:focus-visible,
+.key:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------- Movimento reduzido: sem pop/tremor (a cor continua). ----------- */
+@media (prefers-reduced-motion: reduce) {
+  .question.count-tick,
+  .question.flash-ok,
+  .question.shake {
+    animation: none;
+  }
+}
+
+/* === Revisão final (orquestrador) === */
+
+/* Equações completas (V/F e número oculto) são mais longas: fonte menor para caber numa linha. */
+.question.long,
+.game-area .question.long {
+  font-size: clamp(36px, min(10vw, 8dvh), 64px);
+}
+
+/* Placeholder da resposta discreto, não do tamanho do número digitado. */
+.answer.empty-hint,
+.game-area .answer.empty-hint {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+/* Botões V/F: variantes escuras das cores do sistema para texto branco com contraste AA. */
+.tf-true {
+  background: #248a3d;
+}
+.tf-false {
+  background: #d70015;
+}
+
+/* A regra de "último card ocupa a linha" vale só para o resumo do treino. */
+.metrics > .metric:last-child:nth-child(odd) {
+  grid-column: auto;
+}
+.p2-train .metrics > .metric:last-child:nth-child(odd),
+.screen[data-route="#/train"] .metrics > .metric:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* iOS: só a opção selecionada mostra o check. */
+.cell:not(.selected) > .cell-accessory > .icon-check,
+.cell:not(.selected) > .cell-accessory:only-child svg[data-icon="check"] {
+  visibility: hidden;
+}
+
+/* Linha "(x = ?)" do número oculto: separada da equação, sem colidir com subscritos. */
+.question .question-sub,
+.game-area .question .question-sub {
+  margin-top: 0.35em;
+  font-family: var(--font);
+  font-size: max(15px, 0.32em);
+  line-height: 1.2;
+}
+
+/* Perguntas em texto (ex.: divisibilidade). */
+.question.xlong {
+  font-size: clamp(28px, min(8vw, 6dvh), 44px);
+  line-height: 1.15;
+}
+
+/* O atributo hidden sempre vence o display dos componentes. */
+[hidden] {
+  display: none !important;
+}

@@ -1,83 +1,75 @@
-// Tela inicial: logo e cartões de navegação.
-import { h, formatSeconds } from '../dom.js';
+// Tela inicial: Large Title, Desafio Diário em destaque e listas agrupadas (estilo Ajustes).
+import { h, header, formatSeconds } from '../dom.js';
+import { icon, iconTile } from '../icons.js';
 import { leaderboardKey } from '../../core/leaderboard.js';
 import { todayKey } from '../../core/rng.js';
 
-function card({ href, icon, title, desc, meta = null, featured = false }) {
-  return h('a', { class: `card${featured ? ' featured' : ''}`, href },
-    h('span', { class: 'card-icon', 'aria-hidden': 'true', text: icon }),
-    h('span', { class: 'card-title', text: title }),
-    h('span', { class: 'card-desc', text: desc }),
-    meta ? h('span', { class: 'card-meta', text: meta }) : null,
+const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function navCell({ href, tile, color, title, subtitle }) {
+  return h('a', { class: 'cell', href },
+    iconTile(tile, color),
+    h('span', { class: 'cell-text' },
+      h('span', { class: 'cell-title', text: title }),
+      h('span', { class: 'cell-subtitle', text: subtitle }),
+    ),
+    h('span', { class: 'cell-accessory' }, icon('chevron-right', { size: 16 })),
   );
 }
 
-function dailyMeta(ctx) {
+// Melhor tempo do Desafio Diário de hoje (ms) ou null.
+function dailyBest(ctx) {
   try {
-    const key = leaderboardKey('daily', null, null, todayKey());
-    const best = ctx.leaderboard?.personalBest(key);
-    return best !== null && best !== undefined
-      ? `Seu recorde de hoje: ${formatSeconds(best)}`
-      : 'Ainda sem recorde hoje';
+    const best = ctx.leaderboard?.personalBest(leaderboardKey('daily', null, null, todayKey()));
+    return best === undefined ? null : best;
   } catch {
     return null;
   }
 }
 
 export function render(container, params, ctx) {
-  container.appendChild(
-    h('div', { class: 'logo' },
-      h('h1', { class: 'logo-name', text: 'Math Sprint' }),
-      h('p', { class: 'subtitle', text: 'Treine o raciocínio matemático rápido' }),
-    ),
-  );
+  const best = dailyBest(ctx);
 
-  container.appendChild(
-    h('nav', { class: 'cards', 'aria-label': 'Menu principal' },
-      card({
-        href: '#/play',
-        icon: '⚡',
-        title: 'Jogar',
-        desc: 'Escolha o modo, a operação e a dificuldade e entre em jogo.',
-      }),
-      card({
-        href: '#/game?mode=daily',
-        icon: '📅',
-        title: 'Desafio Diário',
-        desc: 'As mesmas 15 questões mistas para todos hoje. Quanto menor o tempo, melhor.',
-        meta: dailyMeta(ctx),
-        featured: true,
-      }),
-      card({
-        href: '#/learn',
-        icon: '📚',
-        title: 'Aprender',
-        desc: 'Técnicas de cálculo mental com exemplos passo a passo.',
-      }),
-      card({
-        href: '#/train',
-        icon: '🧠',
-        title: 'Treino',
-        desc: 'Pratique sem pressa, com explicação após cada resposta.',
-      }),
-      card({
-        href: '#/ranking',
-        icon: '🏆',
-        title: 'Ranking',
-        desc: 'Os melhores recordes por modo, operação e dificuldade.',
-      }),
-      card({
-        href: '#/stats',
-        icon: '📊',
-        title: 'Estatísticas',
-        desc: 'Precisão e tempo médio por operação, e o seu ponto fraco.',
-      }),
-    ),
-  );
+  container.append(
+    header('Math Sprint', { back: null, large: true }),
+    h('p', { class: 'home-sub', text: 'Treine o raciocínio matemático rápido' }),
 
-  container.appendChild(
-    h('p', { class: 'home-footer' },
-      h('a', { class: 'link-subtle', href: '#/settings' }, '⚙️ Configurações'),
+    h('section', { class: 'hero', 'aria-labelledby': 'daily-title' },
+      h('div', { class: 'hero-head' },
+        h('span', { class: 'tile lg', style: '--tile: var(--red)' }, icon('calendar', { size: 26 })),
+        h('div', { class: 'hero-titles' },
+          h('h2', { id: 'daily-title', class: 't-title2', text: 'Desafio Diário' }),
+          h('p', { class: 'hero-date', text: DATE_FORMAT.format(new Date()) }),
+        ),
+      ),
+      h('p', {
+        class: 'hero-desc',
+        text: 'As mesmas 15 questões mistas para todos hoje. Quanto menor o tempo, melhor.',
+      }),
+      best !== null
+        ? h('p', { class: 'hero-best' },
+            'Melhor tempo hoje: ',
+            h('strong', { text: formatSeconds(best) }),
+          )
+        : h('p', { class: 'hero-best muted', text: 'Ainda sem tempo hoje' }),
+      h('a', { class: 'btn large', href: '#/game?mode=daily', text: 'Jogar o desafio' }),
+    ),
+
+    h('section', { class: 'group' },
+      h('div', { class: 'list' },
+        navCell({ href: '#/play', tile: 'bolt', color: 'orange', title: 'Jogar', subtitle: 'Modo, operação e dificuldade' }),
+        navCell({ href: '#/learn', tile: 'book', color: 'accent', title: 'Aprender', subtitle: 'Técnicas de cálculo mental' }),
+        navCell({ href: '#/train', tile: 'lightbulb', color: 'yellow', title: 'Treino', subtitle: 'Pratique sem pressa, com explicação' }),
+      ),
+    ),
+
+    h('section', { class: 'group' },
+      h('div', { class: 'list' },
+        navCell({ href: '#/ranking', tile: 'trophy', color: 'indigo', title: 'Ranking', subtitle: 'Melhores recordes por modo' }),
+        navCell({ href: '#/stats', tile: 'chart-bar', color: 'teal', title: 'Estatísticas', subtitle: 'Precisão e tempo por operação' }),
+        navCell({ href: '#/settings', tile: 'gear', color: 'gray', title: 'Configurações', subtitle: 'Sons, aparência e teclado' }),
+      ),
+      h('p', { class: 'group-footer home-footnote', text: 'Funciona offline. Seus recordes ficam neste dispositivo.' }),
     ),
   );
 }

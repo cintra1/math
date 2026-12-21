@@ -1,5 +1,12 @@
-// Tela de configurações: som, vibração, teclado na tela e apagar dados. Rota '#/settings'.
+// Tela de configurações: aparência, som, vibração, teclado na tela e apagar dados. Rota '#/settings'.
 import { h, header, clear, confirmDialog } from '../dom.js';
+import { icon, iconTile } from '../icons.js';
+
+const APPEARANCE_OPTIONS = [
+  { id: 'auto', label: 'Automático' },
+  { id: 'light', label: 'Claro' },
+  { id: 'dark', label: 'Escuro' },
+];
 
 const KEYPAD_OPTIONS = [
   { id: 'auto', label: 'Automático' },
@@ -22,89 +29,124 @@ function clearAppData() {
   }
 }
 
-function switchRow({ label, checked, disabled = false, onToggle }) {
-  return h('button', {
-    type: 'button',
-    role: 'switch',
-    class: 'switch-row',
-    attrs: { 'aria-checked': checked ? 'true' : 'false', 'aria-disabled': disabled ? 'true' : null },
-    disabled: disabled ? true : null,
-    onclick: onToggle,
-  },
-    h('span', { class: 'switch-label', text: label }),
-    h('span', { class: `switch-track${checked ? ' on' : ''}`, attrs: { 'aria-hidden': 'true' } },
-      h('span', { class: 'switch-thumb' }),
-    ),
+function segmented(label, options, current, onPick) {
+  return h('div', { class: 'segmented', role: 'group', 'aria-label': label },
+    options.map((opt) => h('button', {
+      type: 'button',
+      'aria-pressed': opt.id === current ? 'true' : 'false',
+      onclick: () => onPick(opt.id),
+      text: opt.label,
+    })),
+  );
+}
+
+// Linha com interruptor iOS. onChange recebe o novo valor; a tela não é redesenhada (mantém o foco).
+function switchCell({ title, tile = null, checked, onChange }) {
+  const input = h('input', { type: 'checkbox', role: 'switch', class: 'switch' });
+  input.checked = checked;
+  input.addEventListener('change', () => onChange(input.checked));
+  return h('label', { class: 'cell p2-switch' },
+    tile ? iconTile(tile[0], tile[1]) : null,
+    h('span', { class: 'cell-text' }, h('span', { class: 'cell-title', text: title })),
+    input,
   );
 }
 
 export function render(container, params, ctx) {
   const hasVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
-  const area = h('div', { class: 'stack' });
+  const area = h('div', { class: 'p2-settings' });
 
   const draw = () => {
     const s = ctx.settings.get();
     clear(area);
+
+    const testBtn = h('button', {
+      type: 'button',
+      class: 'cell btn plain p2-action',
+      disabled: s.sound ? null : true,
+      onclick: () => ctx.feedback.correct(),
+    }, 'Testar som');
+
     area.append(
-      h('section', { class: 'stack' },
-        h('h2', { class: 'group-title', text: 'Sons e vibração' }),
-        switchRow({
-          label: 'Efeitos sonoros',
-          checked: s.sound,
-          onToggle: () => { ctx.settings.set({ sound: !s.sound }); draw(); },
-        }),
-        hasVibrate
-          ? switchRow({
-              label: 'Vibração ao errar',
-              checked: s.vibration,
-              onToggle: () => { ctx.settings.set({ vibration: !s.vibration }); draw(); },
-            })
-          : null,
-        h('div', { class: 'actions' },
-          h('button', {
-            type: 'button',
-            class: 'btn ghost block',
-            disabled: s.sound ? null : true,
-            onclick: () => ctx.feedback.correct(),
-          }, 'Testar som'),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Aparência' }),
+        h('div', { class: 'list' },
+          h('div', { class: 'p2-row' },
+            segmented('Aparência', APPEARANCE_OPTIONS, s.appearance, (id) => {
+              ctx.settings.set({ appearance: id });
+              ctx.applyTheme();
+              draw();
+            }),
+          ),
         ),
       ),
-      h('section', { class: 'stack' },
-        h('h2', { class: 'group-title', text: 'Teclado na tela' }),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Jogo' }),
+        h('div', { class: 'list' },
+          switchCell({
+            title: 'Efeitos sonoros',
+            tile: ['speaker', 'pink'],
+            checked: s.sound,
+            onChange: (checked) => {
+              ctx.settings.set({ sound: checked });
+              testBtn.disabled = !checked;
+            },
+          }),
+          hasVibrate
+            ? switchCell({
+                title: 'Vibração ao errar',
+                tile: ['vibrate', 'orange'],
+                checked: s.vibration,
+                onChange: (checked) => ctx.settings.set({ vibration: checked }),
+              })
+            : null,
+          testBtn,
+        ),
+      ),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Teclado na tela' }),
+        h('div', { class: 'list' },
+          h('div', { class: 'p2-row' },
+            segmented('Teclado na tela', KEYPAD_OPTIONS, s.keypad, (id) => {
+              ctx.settings.set({ keypad: id });
+              draw();
+            }),
+          ),
+        ),
         h('p', {
-          class: 'muted',
+          class: 'group-footer',
           text: 'Automático mostra o teclado só em telas de toque. O teclado físico funciona sempre.',
         }),
-        h('div', { class: 'chips', role: 'group', 'aria-label': 'Teclado na tela' },
-          KEYPAD_OPTIONS.map((opt) => h('button', {
+      ),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Dados' }),
+        h('div', { class: 'list' },
+          h('button', {
             type: 'button',
-            class: `chip${opt.id === s.keypad ? ' selected' : ''}`,
-            'aria-pressed': opt.id === s.keypad ? 'true' : 'false',
-            onclick: () => { ctx.settings.set({ keypad: opt.id }); draw(); },
-            text: opt.label,
-          })),
+            class: 'cell p2-danger',
+            onclick: async () => {
+              const ok = await confirmDialog(
+                'Apagar todos os dados? Recordes, progresso, estatísticas e configurações serão removidos.',
+                { okLabel: 'Apagar tudo', cancelLabel: 'Cancelar', danger: true },
+              );
+              if (!ok) return;
+              clearAppData();
+              location.reload();
+            },
+          },
+            icon('trash', { size: 20 }),
+            h('span', { class: 'cell-text' }, h('span', { class: 'cell-title', text: 'Apagar todos os dados' })),
+          ),
         ),
       ),
-      h('section', { class: 'stack' },
-        h('h2', { class: 'group-title', text: 'Dados' }),
-        h('button', {
-          type: 'button',
-          class: 'btn danger block',
-          onclick: async () => {
-            const ok = await confirmDialog(
-              'Apagar todos os dados? Recordes, progresso, estatísticas e configurações serão removidos.',
-              { okLabel: 'Apagar tudo', cancelLabel: 'Cancelar', danger: true },
-            );
-            if (!ok) return;
-            clearAppData();
-            location.reload();
-          },
-        }, 'Apagar todos os dados'),
+      h('div', { class: 'p2-footer' },
+        h('span', { class: 't-footnote', text: 'Math Sprint' }),
+        h('span', { class: 't-caption', text: 'Funciona offline' }),
       ),
     );
   };
 
-  container.append(header('Configurações', { back: '#/' }), area);
+  container.append(header('Configurações', { back: '#/', backLabel: 'Início' }), area);
   draw();
   return undefined;
 }

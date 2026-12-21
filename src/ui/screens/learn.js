@@ -1,34 +1,36 @@
 // Tela Aprender: lições agrupadas por operação, com estrelas de progresso.
 import { h, header } from '../dom.js';
+import { icon, iconTile, stars, OPERATION_ICON } from '../icons.js';
 import { lessonsByOperation } from '../../learn/index.js';
 
-// ★★☆ — estrelas preenchidas (★) e vazias (☆).
+// Mantido para quem importa daqui (ex.: prática): as estrelas agora vêm de icons.js.
 export function starsNode(count) {
-  const n = Math.max(0, Math.min(3, Number(count) || 0));
-  const glyphs = [0, 1, 2].map((i) => h('span', { class: i < n ? 'on' : '' }, i < n ? '★' : '☆'));
-  return h('span', { class: 'stars', 'aria-label': `${n} de 3 estrelas`, title: `${n} de 3 estrelas` }, glyphs);
+  return stars(count);
 }
 
-function lessonCard(lesson, ctx) {
-  const stars = ctx.progress.getLessonStars(lesson.id);
-  return h('a', { class: 'lesson-card', href: `#/lesson/${lesson.id}` },
-    h('span', { class: 'lesson-body' },
-      h('span', { class: 'lesson-title', text: lesson.title }),
-      h('span', { class: 'lesson-summary', text: lesson.summary }),
+function lessonCell(lesson, operation, ctx) {
+  const [name, color] = OPERATION_ICON[operation];
+  return h('a', { class: 'cell', href: `#/lesson/${lesson.id}` },
+    iconTile(name, color),
+    h('span', { class: 'cell-text' },
+      h('span', { class: 'cell-title', text: lesson.title }),
+      h('span', { class: 'cell-subtitle', text: lesson.summary }),
     ),
-    starsNode(stars),
-    h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }),
+    h('span', { class: 'cell-detail' }, stars(ctx.progress.getLessonStars(lesson.id))),
+    h('span', { class: 'cell-accessory' }, icon('chevron-right', { size: 14 })),
   );
 }
 
 export function render(container, params, ctx) {
-  const groups = lessonsByOperation();
   container.append(
-    header('Aprender', { back: '#/' }),
-    h('p', { class: 'muted', text: 'Técnicas de cálculo mental. Estude a lição e depois pratique 10 questões.' }),
-    ...groups.map((group) => h('section', { class: 'stack' },
-      h('h2', { class: 'group-title', text: group.label }),
-      group.lessons.map((lesson) => lessonCard(lesson, ctx)),
+    header('Aprender', { back: '#/', backLabel: 'Início' }),
+    h('p', {
+      class: 'p2-intro t-callout',
+      text: 'Técnicas de cálculo mental para resolver mais rápido. Estude uma lição e depois pratique 10 questões.',
+    }),
+    ...lessonsByOperation().map((group) => h('section', { class: 'group' },
+      h('h2', { class: 'group-header', text: group.label }),
+      h('div', { class: 'list' }, group.lessons.map((lesson) => lessonCell(lesson, group.operation, ctx))),
     )),
   );
 }

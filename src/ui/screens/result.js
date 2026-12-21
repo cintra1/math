@@ -1,5 +1,6 @@
 // Tela de resultado: números da partida, registro no ranking, revisão de erros e ações.
 import { h, header, formatMs, formatSeconds } from '../dom.js';
+import { icon } from '../icons.js';
 import { getMode } from '../../core/modes.js';
 import { leaderboardKey } from '../../core/leaderboard.js';
 import { formatNumber } from '../../core/format.js';
@@ -8,10 +9,11 @@ import { shareText } from '../../core/share.js';
 import { showToast } from '../toast.js';
 
 const MAX_NAME = 16;
+const TIMEOUT_MARK = '\u23F1'; // valor de resposta que o motor grava quando o tempo da questão acaba
 
 function givenLabel(result, given) {
   if (given === '') return 'pulou';
-  if (given === '⏱') return 'tempo esgotado';
+  if (given === TIMEOUT_MARK) return 'tempo esgotado';
   if (result.modeId === 'truefalse') {
     if (given === '1') return 'Verdadeiro';
     if (given === '0') return 'Falso';
@@ -24,10 +26,10 @@ function correctLabel(result, answer) {
   return formatNumber(answer);
 }
 
-function stat(value, label) {
-  return h('div', { class: 'stat' },
-    h('span', { class: 'value', text: value }),
-    h('span', { class: 'label', text: label }),
+function metric(value, label, primary = false) {
+  return h('div', { class: `metric${primary ? ' primary' : ''}` },
+    h('span', { class: 'metric-value', text: value }),
+    h('span', { class: 'metric-label', text: label }),
   );
 }
 
@@ -105,35 +107,40 @@ export function render(container, params, ctx) {
   }
 
   const penaltyMs = result.totalTimeMs - result.elapsedMs;
-  const stats = [
-    stat(String(result.correct), 'Acertos'),
-    stat(String(result.wrong), 'Erros'),
-    stat(formatSeconds(result.avgMs), 'Tempo médio por acerto'),
-    stat(String(result.bestStreak), 'Melhor sequência'),
+  const metrics = [
+    metric(String(result.correct), 'Acertos'),
+    metric(String(result.wrong), 'Erros'),
+    metric(formatSeconds(result.avgMs), 'Tempo médio por acerto'),
+    metric(String(result.bestStreak), 'Melhor sequência'),
   ];
-  if (!byTime) stats.push(stat(formatMs(result.elapsedMs), 'Tempo'));
-  if (penaltyMs > 0) stats.push(stat(formatSeconds(penaltyMs), 'Penalidade'));
+  if (!byTime) metrics.push(metric(formatMs(result.elapsedMs), 'Tempo'));
+  if (penaltyMs > 0) metrics.push(metric(formatSeconds(penaltyMs), 'Penalidade'));
 
   const bigValue = byTime ? formatSeconds(result.totalTimeMs) : formatNumber(result.score);
-  const bigLabel = byTime ? `tempo total · ${mode.name}` : `pontos · ${mode.name}`;
+  const bigLabel = byTime ? 'Tempo total' : 'Pontos';
+
+  const labels = labelsOf(result);
+  const caption = result.modeId === 'daily'
+    ? 'Fim de jogo'
+    : `Fim de jogo · ${labels.operation} · ${labels.difficulty}`;
+
+  const headline = last.isNew
+    ? h('h2', { class: 'result-title record' }, icon('trophy', { size: 30 }), h('span', { text: 'Novo recorde' }))
+    : h('h2', { class: 'result-title', text: mode.name });
 
   container.append(
-    header('Resultado', { back: '#/' }),
-    h('h2', {
-      class: `result-title${last.isNew ? ' record' : ''}`,
-      text: last.isNew ? 'Novo recorde! 🏆' : 'Fim de jogo!',
-    }),
-    h('section', { class: 'panel summary-main' },
-      h('div', { class: 'big', text: bigValue }),
-      h('div', { class: 'big-label', text: bigLabel }),
+    header('Resultado', { back: '#/', backLabel: 'Início' }),
+    h('div', { class: 'result-head' },
+      headline,
+      h('p', { class: 'result-caption', text: caption }),
     ),
-    h('div', { class: 'stats-grid' }, stats),
+    h('div', { class: 'metrics' }, metric(bigValue, bigLabel, true), metrics),
   );
 
   const pb = ctx.leaderboard.personalBest(key);
   if (pb !== null) {
     container.append(h('p', {
-      class: 'muted center small',
+      class: 'result-note',
       text: `Recorde pessoal nesta combinação: ${byTime ? formatSeconds(pb) : `${formatNumber(pb)} pontos`}`,
     }));
   }
@@ -149,16 +156,20 @@ export function render(container, params, ctx) {
 
   if (result.mistakes.length) {
     container.append(
-      h('section', { class: 'stack' },
-        h('p', { class: 'group-title', text: 'Para revisar' }),
-        h('ul', { class: 'mistakes' }, result.mistakes.map((m) =>
-          h('li', {},
-            h('span', { class: 'm-question', text: m.text }),
-            h('span', { class: 'm-detail' },
-              'Sua resposta: ',
-              h('span', { class: 'm-given', text: givenLabel(result, m.given) }),
-              ' · Correta: ',
-              h('span', { class: 'm-correct', text: correctLabel(result, m.answer) }),
+      h('section', { class: 'group' },
+        h('h2', { class: 'group-header', text: 'Para revisar' }),
+        h('ul', { class: 'list mistake-list' }, result.mistakes.map((m) =>
+          h('li', { class: 'cell mistake' },
+            h('span', { class: 'cell-text' },
+              h('span', { class: 'cell-title mistake-question', text: m.text }),
+              h('span', { class: 'cell-subtitle' },
+                'Sua resposta: ',
+                h('s', { class: 'm-given', text: givenLabel(result, m.given) }),
+              ),
+              h('span', { class: 'cell-subtitle' },
+                'Correta: ',
+                h('span', { class: 'm-correct', text: correctLabel(result, m.answer) }),
+              ),
             ),
           ),
         )),
@@ -171,14 +182,14 @@ export function render(container, params, ctx) {
   const url = location.origin + location.pathname;
   const shareBtn = h('button', {
     type: 'button',
-    class: 'btn',
+    class: 'btn secondary',
     onclick: () => shareResult(shareText(result, mode, url, labelsOf(result)), actions),
-  }, 'Compartilhar');
+  }, icon('share', { size: 20 }), 'Compartilhar');
   const actions = h('div', { class: 'actions' },
-    h('a', { class: 'btn primary', href: replayHash(result), text: 'Jogar de novo' }),
+    h('a', { class: 'btn', href: replayHash(result), text: 'Jogar de novo' }),
     shareBtn,
-    h('a', { class: 'btn', href: rankingHash(result), text: 'Ranking' }),
-    h('a', { class: 'btn', href: '#/', text: 'Início' }),
+    h('a', { class: 'btn plain', href: rankingHash(result), text: 'Ranking' }),
+    h('a', { class: 'btn plain', href: '#/', text: 'Início' }),
   );
   container.append(actions);
 }
@@ -193,7 +204,7 @@ function savedBanner(position) {
 
 function recordForm(ctx, last, key, result) {
   const input = h('input', {
-    class: 'input',
+    class: 'cell-input',
     id: 'player-name',
     type: 'text',
     maxlength: String(MAX_NAME),
@@ -202,14 +213,14 @@ function recordForm(ctx, last, key, result) {
   });
   input.value = ctx.progress.getPlayerName();
 
-  const form = h('form', { class: 'record-form panel' },
-    h('div', { class: 'field' },
-      h('label', { for: 'player-name', text: 'Seu nome no ranking' }),
-      h('div', { class: 'row' },
-        input,
-        h('button', { type: 'submit', class: 'btn primary' }, 'Salvar no ranking'),
+  const form = h('form', { class: 'record-form' },
+    h('section', { class: 'group' },
+      h('label', { class: 'group-header', for: 'player-name', text: 'Seu nome no ranking' }),
+      h('div', { class: 'list' },
+        h('div', { class: 'cell cell-field' }, input),
       ),
     ),
+    h('button', { type: 'submit', class: 'btn' }, 'Salvar no ranking'),
   );
 
   form.addEventListener('submit', (e) => {
