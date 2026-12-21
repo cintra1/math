@@ -1,6 +1,6 @@
 // Capa da home: título em display, frase curta, Ilha do Desafio Diário, carrossel de modos com grafismos
 // e links para as outras telas (contracts/identity.md §7). Sem listas agrupadas.
-import { mascot } from '../mascot.js';
+import { playfulMascot } from '../mascot.js';
 import { h, formatSeconds } from '../dom.js';
 import { icon } from '../icons.js';
 import { modeArt } from '../art.js';
@@ -91,7 +91,7 @@ export function render(container, params, ctx) {
           h('a', { class: 'pill-btn ghost', href: '#/learn', text: 'Aprender' }),
         ),
       ),
-      h('div', { class: 'cover-fibo' }, mascot('idle', { size: 280 })),
+      h('div', { class: 'cover-fibo' }, playfulMascot({ size: 280 })),
     ),
     dailyCard(ctx),
     carouselBlock(),

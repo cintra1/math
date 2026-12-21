@@ -1720,3 +1720,43 @@ button.cell:active { background: var(--surface-strong); }
 @media (prefers-reduced-motion: reduce) {
   .fibo, .result-fibo.fibo-sad { animation: none; }
 }
+
+/* Fibo brincalhão na capa: pulinho de massinha e números de Fibonacci em espiral. */
+.fibo-play {
+  position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fibo-play .fibo-body { transform-origin: 50% 92%; }
+.fibo-play.is-hop .fibo-body {
+  animation: fibo-hop 0.7s var(--spring) both;
+}
+@keyframes fibo-hop {
+  0% { transform: none; }
+  18% { transform: scale(1.1, 0.86); }          /* agacha */
+  45% { transform: translateY(-16%) scale(0.92, 1.1) rotate(-4deg); } /* estica no ar */
+  72% { transform: translateY(0) scale(1.06, 0.94); }  /* aterrissa */
+  100% { transform: none; }
+}
+.fib-num {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  z-index: 2;
+  font: 400 calc(18px * var(--s, 1)) / 1 var(--font);
+  letter-spacing: -0.03em;
+  color: var(--brand);
+  text-shadow: 0 1px 0 var(--bg), 0 0 12px var(--bg);
+  pointer-events: none;
+  opacity: 0;
+  animation: fib-pop 1.1s var(--spring) var(--d, 0ms) both;
+}
+@keyframes fib-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); filter: blur(4px); }
+  25% { opacity: 1; filter: blur(0); }
+  70% { opacity: 1; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 1.15), calc(-50% + var(--y) * 1.15 - 10px)) scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fibo-play.is-hop .fibo-body, .fib-num { animation: none; }
+}
