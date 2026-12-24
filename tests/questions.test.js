@@ -216,6 +216,32 @@ test('makeQuestion com previousId também vale para formatos hidden e truefalse'
   }
 });
 
+test('makeQuestion com `used` não repete conta na mesma partida', () => {
+  for (const format of ['direct', 'hidden', 'truefalse']) {
+    const rng = createRng(31);
+    const used = new Set();
+    const seen = new Set();
+    let prev = null;
+    for (let i = 0; i < 40; i++) {
+      prev = makeQuestion('mul', 'easy', rng, format, prev?.id, used);
+      const { a, b } = prev.eq;
+      seen.add([a, b].sort((x, y) => x - y).join('x'));
+    }
+    assert.equal(seen.size, 40);
+  }
+});
+
+test('makeQuestion com `used` recomeça o ciclo quando as contas acabam', () => {
+  const rng = createRng(4);
+  const used = new Set();
+  let prev = null;
+  for (let i = 0; i < 100; i++) {
+    const q = makeQuestion('log', 'easy', rng, 'direct', prev?.id, used);
+    if (prev) assert.notEqual(q.id, prev.id);
+    prev = q;
+  }
+});
+
 test('makeQuestion mixed cobre as 6 operações e nunca devolve "mixed"', () => {
   const rng = createRng(2026);
   const seen = new Set();

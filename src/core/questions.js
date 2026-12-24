@@ -149,15 +149,34 @@ export function toQuestion(eq, difficulty, format, rng) {
   return question;
 }
 
-const MAX_ATTEMPTS = 20;
+const MAX_ATTEMPTS = 200;
 
-export function makeQuestion(operation, difficulty, rng, format = 'direct', previousId = null) {
+// Identifica a conta em si, sem depender do formato nem da ordem (3 × 7 é a mesma que 7 × 3).
+export function equationKey(eq) {
+  const commutative = eq.kind === 'add' || eq.kind === 'mul';
+  const [a, b] = commutative && eq.a > eq.b ? [eq.b, eq.a] : [eq.a, eq.b];
+  return `${eq.kind}:${a}:${b ?? ''}`;
+}
+
+// `used` guarda as contas já mostradas na partida e é atualizado aqui. Quando não sobra
+// nenhuma inédita (faixas pequenas, como log no fácil), o ciclo recomeça.
+export function makeQuestion(operation, difficulty, rng, format = 'direct', previousId = null, used = new Set()) {
   let question = null;
+  let fallback = null;
   for (let i = 0; i < MAX_ATTEMPTS; i++) {
     const eq = generateEquation(operation, difficulty, rng);
     question = toQuestion(eq, difficulty, format, rng);
-    if (question.id !== previousId) return question;
+    if (question.id === previousId) continue;
+    const key = equationKey(eq);
+    if (!used.has(key)) {
+      used.add(key);
+      return question;
+    }
+    fallback = question;
   }
+  question = fallback ?? question;
+  used.clear();
+  used.add(equationKey(question.eq));
   return question;
 }
 

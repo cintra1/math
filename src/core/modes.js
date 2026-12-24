@@ -134,9 +134,10 @@ export function createGame({
   let lives = mode.lives;
   let penalty = 0;
   const history = [];
+  const used = new Set(); // contas já mostradas nesta partida
 
   function newQuestion(previousId) {
-    question = makeQuestion(op, diff, rng, mode.format, previousId);
+    question = makeQuestion(op, diff, rng, mode.format, previousId, used);
   }
   newQuestion(null);
 

@@ -23,13 +23,16 @@ function notFound(container) {
   );
 }
 
-// TOTAL questões, evitando enunciados iguais em sequência.
+// TOTAL questões, sem repetir enunciado (se a lição tiver poucas, só evita repetir em sequência).
 function buildQuestions(lesson, rng) {
   const list = [];
+  const used = new Set();
   for (let i = 0; i < TOTAL; i++) {
     const previous = list[list.length - 1]?.text;
     let q = lesson.generate(rng);
+    for (let tries = 0; tries < 200 && used.has(q.text); tries++) q = lesson.generate(rng);
     for (let tries = 0; tries < 20 && q.text === previous; tries++) q = lesson.generate(rng);
+    used.add(q.text);
     list.push(q);
   }
   return list;
