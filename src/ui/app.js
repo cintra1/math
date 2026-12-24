@@ -38,7 +38,7 @@ const SCREENS = {
 
 const app = document.getElementById('app');
 
-// Nuvem (Supabase): progresso e ranking global. O armazenamento local segue como cache rápido e offline;
+// Nuvem (Firebase): progresso e ranking global. O armazenamento local segue como cache rápido e offline;
 // `synced` avisa a sincronização quando algo que vale a pena guardar muda.
 const cloud = createCloud({ config: CLOUD, storage });
 const sync = createSync({ storage, cloud });

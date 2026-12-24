@@ -1,57 +1,65 @@
-// Cliente mínimo do Supabase (auth anônima + REST) só com fetch, sem dependências. Módulo puro, sem DOM.
-// Sem config (url/anonKey vazios), `enabled` é false e nenhuma chamada de rede é feita.
+// Cliente mínimo do Firebase (auth anônima + Firestore, ambos via REST) só com fetch, sem dependências.
+// Módulo puro, sem DOM. Sem config (apiKey/projectId vazios), `enabled` é false e nada vai para a rede.
+//
+// Dados no Firestore (as regras estão em firebase/firestore.rules):
+//   players/{uid}                  nome + progresso (um JSON em texto)
+//   players/{uid}/boards/{placar}  em quais placares o jogador está (para poder apagar tudo)
+//   boards/{placar}/entries/{uid}  melhor resultado do jogador no placar (leitura pública)
 
 const SESSION_KEY = 'cloud:session';
 const EARLY_REFRESH_S = 60;
+const AUTH_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';
+const TOKEN_URL = 'https://securetoken.googleapis.com/v1/token';
+const FIRESTORE_URL = 'https://firestore.googleapis.com/v1/';
+
+const str = (v) => ({ stringValue: String(v) });
+const num = (v) => (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v });
+const time = (ms) => ({ timestampValue: new Date(ms).toISOString() });
+const readNum = (f) => Number(f?.integerValue ?? f?.doubleValue ?? 0);
+const lastSegment = (name) => name.slice(name.lastIndexOf('/') + 1);
+// ':' no caminho confunde as consultas do Firestore REST ("...:runQuery"), então vira '_' no id do documento.
+const boardId = (board) => board.replaceAll(':', '_');
 
 export function createCloud({ config, storage, fetchImpl = globalThis.fetch?.bind(globalThis), now = () => Date.now() }) {
-  const enabled = Boolean(config?.url && config?.anonKey && fetchImpl);
-  const base = enabled ? config.url.replace(/\/+$/, '') : '';
+  const enabled = Boolean(config?.apiKey && config?.projectId && fetchImpl);
+  const root = enabled ? `projects/${config.projectId}/databases/(default)/documents` : '';
   let session = enabled ? storage.get(SESSION_KEY, null) : null;
   let pending = null;
 
   const nowS = () => Math.floor(now() / 1000);
+  const enc = encodeURIComponent;
+  const withKey = (url) => `${url}${url.includes('?') ? '&' : '?'}key=${enc(config.apiKey)}`;
 
-  function keep(next) {
-    session = next;
-    storage.set(SESSION_KEY, next);
-    return next;
-  }
-
-  function toSession(body) {
-    if (!body?.access_token || !body?.user?.id) throw new Error('Resposta de autenticação inválida');
-    return {
-      access_token: body.access_token,
-      refresh_token: body.refresh_token,
-      expires_at: body.expires_at ?? nowS() + (body.expires_in ?? 3600),
-      user_id: body.user.id,
-    };
-  }
-
-  async function call(path, { method = 'GET', headers = {}, body, token, keepalive } = {}) {
-    return fetchImpl(base + path, {
-      method,
-      keepalive,
-      headers: {
-        apikey: config.anonKey,
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token ?? config.anonKey}`,
-        ...headers,
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+  function keep(token, refreshToken, userId, expiresIn) {
+    if (!token || !userId) throw new Error('Resposta de autenticação inválida');
+    session = { access_token: token, refresh_token: refreshToken, user_id: userId, expires_at: nowS() + Number(expiresIn ?? 3600) };
+    storage.set(SESSION_KEY, session);
+    return session;
   }
 
   async function signUpAnonymously() {
-    const res = await call('/auth/v1/signup', { method: 'POST', body: { data: {} } });
+    const res = await fetchImpl(withKey(AUTH_URL), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ returnSecureToken: true }),
+    });
     if (!res.ok) throw new Error(`Falha ao criar sessão (${res.status})`);
-    return keep(toSession(await res.json()));
+    const body = await res.json();
+    return keep(body.idToken, body.refreshToken, body.localId, body.expiresIn);
   }
 
+  // Devolve null só se o token foi recusado de vez. Falha passageira lança erro,
+  // para o jogador não trocar de conta (e perder o progresso na nuvem) por um soluço do servidor.
   async function refresh() {
-    const res = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } });
-    if (!res.ok) return null;
-    return keep(toSession(await res.json()));
+    const res = await fetchImpl(withKey(TOKEN_URL), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `grant_type=refresh_token&refresh_token=${enc(session.refresh_token)}`,
+    });
+    if (res.status === 400) return null;
+    if (!res.ok) throw new Error(`Falha ao renovar sessão (${res.status})`);
+    const body = await res.json();
+    return keep(body.id_token, body.refresh_token, body.user_id, body.expires_in);
   }
 
   // Sessão válida: reaproveita, renova perto de vencer ou cria uma nova (anônima).
@@ -72,6 +80,18 @@ export function createCloud({ config, storage, fetchImpl = globalThis.fetch?.bin
     return pending;
   }
 
+  function call(path, { method = 'GET', body, token, keepalive } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetchImpl(withKey(FIRESTORE_URL + path), {
+      method,
+      keepalive,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  // Chamada autenticada. Devolve null quando o documento não existe (404).
   async function api(path, opts = {}) {
     let s = await ensureSession();
     let res = await call(path, { ...opts, token: s.access_token });
@@ -80,11 +100,13 @@ export function createCloud({ config, storage, fetchImpl = globalThis.fetch?.bin
       s = await ensureSession();
       res = await call(path, { ...opts, token: s.access_token });
     }
+    if (res.status === 404 && (opts.method ?? 'GET') === 'GET') return null;
     if (!res.ok) throw new Error(`Falha na nuvem (${res.status})`);
-    return res.status === 204 ? null : res.json().catch(() => null);
+    return res.json();
   }
 
-  const enc = encodeURIComponent;
+  const boardPath = (board) => `${root}/boards/${enc(boardId(board))}`;
+  const commit = (writes) => api(`${root}:commit`, { method: 'POST', body: { writes } });
 
   return {
     enabled,
@@ -92,51 +114,105 @@ export function createCloud({ config, storage, fetchImpl = globalThis.fetch?.bin
     ensureSession,
 
     async pullPlayer() {
-      const rows = await api('/rest/v1/players?select=name,data,updated_at&limit=1');
-      return Array.isArray(rows) && rows[0] ? rows[0] : null;
+      const s = await ensureSession();
+      const doc = await api(`${root}/players/${enc(s.user_id)}`);
+      if (!doc) return null;
+      const f = doc.fields ?? {};
+      return { name: f.name?.stringValue ?? '', data: JSON.parse(f.data?.stringValue ?? '{}'), updated_at: f.updatedAt?.timestampValue };
     },
 
     async pushPlayer({ name, data }, { keepalive = false } = {}) {
       const s = await ensureSession();
-      await api('/rest/v1/players', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: { id: s.user_id, name: String(name ?? '').slice(0, 16), data, updated_at: new Date(now()).toISOString() },
+      await api(`${root}/players/${enc(s.user_id)}`, {
+        method: 'PATCH',
+        body: { fields: { name: str(String(name ?? '').slice(0, 16)), data: str(JSON.stringify(data)), updatedAt: time(now()) } },
         keepalive,
       });
     },
 
-    // Devolve a posição (1 = primeiro lugar) depois de guardar o melhor resultado do jogador no placar.
+    // Guarda o resultado se for o melhor do jogador e devolve a posição dele (1 = primeiro lugar).
     async submitScore({ board, rankBy, name, value, correct }) {
-      const position = await api('/rest/v1/rpc/submit_score', {
+      const s = await ensureSession();
+      const current = await api(`${boardPath(board)}/entries/${enc(s.user_id)}`);
+      const old = current?.fields;
+      const lower = rankBy === 'time';
+      const improved = !old || (lower ? value < readNum(old.value) : value > readNum(old.value));
+      const best = improved ? value : readNum(old.value);
+      const cleanName = String(name ?? '').trim().slice(0, 16) || 'Jogador';
+
+      if (improved || old.name?.stringValue !== cleanName) {
+        await commit([
+          {
+            update: {
+              name: `${root}/boards/${boardId(board)}/entries/${s.user_id}`,
+              fields: {
+                name: str(cleanName),
+                value: num(best),
+                correct: num(improved ? (correct ?? 0) : readNum(old.correct)),
+                updatedAt: time(now()),
+              },
+            },
+          },
+          { update: { name: `${root}/players/${s.user_id}/boards/${boardId(board)}`, fields: {} } },
+        ]);
+      }
+
+      const [row] = await api(`${boardPath(board)}:runAggregationQuery`, {
         method: 'POST',
-        body: { p_board: board, p_rank_by: rankBy, p_name: name, p_value: value, p_correct: correct ?? 0 },
+        body: {
+          structuredAggregationQuery: {
+            structuredQuery: {
+              from: [{ collectionId: 'entries' }],
+              where: { fieldFilter: { field: { fieldPath: 'value' }, op: lower ? 'LESS_THAN' : 'GREATER_THAN', value: num(best) } },
+            },
+            aggregations: [{ alias: 'ahead', count: {} }],
+          },
+        },
       });
-      return typeof position === 'number' ? position : null;
+      return 1 + readNum(row?.result?.aggregateFields?.ahead);
     },
 
     // Apaga da nuvem tudo que é deste jogador (progresso e posições no ranking).
     async deleteMine() {
       const s = await ensureSession();
-      await api(`/rest/v1/scores?player_id=eq.${enc(s.user_id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-      await api(`/rest/v1/players?id=eq.${enc(s.user_id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      const mine = `${root}/players/${s.user_id}`;
+      for (;;) {
+        const page = await api(`${root}/players/${enc(s.user_id)}/boards?pageSize=200`);
+        const boards = (page?.documents ?? []).map((d) => lastSegment(d.name));
+        if (boards.length === 0) break;
+        await commit(boards.flatMap((board) => [
+          { delete: `${root}/boards/${board}/entries/${s.user_id}` },
+          { delete: `${mine}/boards/${board}` },
+        ]));
+      }
+      await commit([{ delete: mine }]);
     },
 
-    // Top do placar. Leitura pública: sem sessão usa só a chave anon.
+    // Top do placar. Leitura pública: sem sessão usa só a chave de API.
     async topScores(board, rankBy, limit = 10) {
-      const order = rankBy === 'time' ? 'asc' : 'desc';
-      const path = `/rest/v1/scores?board=eq.${enc(board)}&select=player_id,name,value,correct,updated_at&order=value.${order},updated_at.asc&limit=${limit}`;
       const fresh = session && session.expires_at - nowS() > 5;
-      const res = await call(path, { token: fresh ? session.access_token : undefined });
+      const res = await call(`${boardPath(board)}:runQuery`, {
+        method: 'POST',
+        token: fresh ? session.access_token : undefined,
+        body: {
+          structuredQuery: {
+            from: [{ collectionId: 'entries' }],
+            orderBy: [{ field: { fieldPath: 'value' }, direction: rankBy === 'time' ? 'ASCENDING' : 'DESCENDING' }],
+            limit,
+          },
+        },
+      });
       if (!res.ok) throw new Error(`Falha na nuvem (${res.status})`);
       const rows = await res.json();
-      return rows.map((r) => ({
-        name: r.name,
-        value: Number(r.value),
-        correct: r.correct,
-        date: r.updated_at,
-        mine: Boolean(session) && r.player_id === session.user_id,
-      }));
+      return rows
+        .filter((r) => r.document)
+        .map(({ document }) => ({
+          name: document.fields.name?.stringValue ?? 'Jogador',
+          value: readNum(document.fields.value),
+          correct: readNum(document.fields.correct),
+          date: document.fields.updatedAt?.timestampValue,
+          mine: Boolean(session) && lastSegment(document.name) === session.user_id,
+        }));
     },
   };
 }

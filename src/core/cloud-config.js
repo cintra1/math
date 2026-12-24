@@ -1,6 +1,6 @@
-// Projeto Supabase do Fibo. A chave "anon" é pública por desenho (quem protege os dados é o RLS
-// de supabase/schema.sql), por isso pode ficar no código. Vazio = tudo continua só neste aparelho.
+// Projeto Firebase do Fibo. A "apiKey" do app web é pública por desenho (quem protege os dados são as
+// regras de firebase/firestore.rules), por isso pode ficar no código. Vazio = tudo só neste aparelho.
 export const CLOUD = Object.freeze({
-  url: '',     // https://SEU-PROJETO.supabase.co
-  anonKey: '', // Project Settings > API > anon public
+  apiKey: '',    // Configurações do projeto > Seus apps > App da Web
+  projectId: '', // ex.: fibo-12345
 });

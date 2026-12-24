@@ -12,6 +12,9 @@ export function createCloudLeaderboard(local, cloud, storage) {
   };
 
   function enqueue(item) {
+    const queued = readOutbox().find((x) => x.board === item.board);
+    // Na fila fica o melhor resultado de cada placar, não o mais recente.
+    if (queued && (item.rankBy === 'time' ? queued.value < item.value : queued.value > item.value)) return;
     const next = [...readOutbox().filter((x) => x.board !== item.board), item].slice(-MAX_OUTBOX);
     storage.set(OUTBOX_KEY, next);
   }
