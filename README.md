@@ -15,7 +15,8 @@ python3 -m http.server 8000   # qualquer servidor estático serve
 ```
 
 Sem dependências e sem build: HTML + CSS + JavaScript (ES Modules). Funciona offline;
-recordes e progresso ficam no `localStorage` do navegador.
+recordes e progresso ficam no `localStorage` do navegador e são copiados para a nuvem quando há internet
+(ranking global, ver `firebase/README.md`).
 
 ## Testes
 
@@ -23,7 +24,7 @@ recordes e progresso ficam no `localStorage` do navegador.
 npm test   # node --test (Node ≥ 20)
 ```
 
-## Modos competitivos (com ranking top-10 local)
+## Modos competitivos (com ranking top-10 global e local)
 
 | Modo | Regra |
 |---|---|

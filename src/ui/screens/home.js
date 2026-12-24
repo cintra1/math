@@ -101,6 +101,8 @@ export function render(container, params, ctx) {
         text,
       )),
     ),
-    h('p', { class: 'home-footnote', text: 'Funciona offline. Seus recordes ficam neste dispositivo.' }),
+    h('p', { class: 'home-footnote', text: ctx.cloud?.enabled
+      ? 'Funciona offline. Seus recordes entram no ranking global quando há internet.'
+      : 'Funciona offline. Seus recordes ficam neste dispositivo.' }),
   );
 }
