@@ -403,7 +403,6 @@ button, input, textarea, select {
 .hero-best.muted { color: var(--ink-3); }
 .hero .btn { align-self: flex-start; }
 
-.home-footnote { text-align: center; }
 
 /* Carrossel horizontal com snap; setas só em telas largas. */
 .carousel-wrap { position: relative; }
@@ -1547,7 +1546,6 @@ button.cell:active { background: var(--surface-strong); }
   gap: 8px;
   text-decoration: none;
 }
-.home-footnote { margin: 8px 0 0; color: var(--ink-3); }
 .play.is-countdown .answer { visibility: hidden; }
 
 /* Configuração: cartões de modo, pílulas de operação, slider3 de dificuldade. */
